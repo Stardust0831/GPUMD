@@ -24,15 +24,6 @@ struct Tersoff1989_Parameters {
   double pi_factor, one_plus_c2overd2, minus_half_over_n;
 };
 
-struct Tersoff1989_Data {
-  GPU_Vector<double> b;    // bond orders
-  GPU_Vector<double> bp;   // derivative of bond orders
-  GPU_Vector<double> f12x; // partial forces
-  GPU_Vector<double> f12y;
-  GPU_Vector<double> f12z;
-  GPU_Vector<int> NN, NL; // neighbor list for angular-dependent potentials
-};
-
 class Tersoff1989 : public Potential
 {
 public:
@@ -49,7 +40,16 @@ public:
     const std::vector<Group>&,
     const float) override;
 
-protected:
+private:
+  struct Tersoff1989_Data {
+    GPU_Vector<double> b;    // bond orders
+    GPU_Vector<double> bp;   // derivative of bond orders
+    GPU_Vector<double> f12x; // partial forces
+    GPU_Vector<double> f12y;
+    GPU_Vector<double> f12z;
+    GPU_Vector<int> NN, NL; // neighbor list for angular-dependent potentials
+  };
+
   Tersoff1989_Parameters ters0_;
   Tersoff1989_Parameters ters1_;
   Tersoff1989_Parameters ters2_;

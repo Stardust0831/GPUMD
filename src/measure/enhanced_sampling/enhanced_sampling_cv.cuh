@@ -21,7 +21,6 @@
 class EnhancedSamplingCV
 {
 public:
-  explicit EnhancedSamplingCV(const std::string& name) : name_(name) {}
   virtual ~EnhancedSamplingCV() {}
 
   const std::string& get_name() const { return name_; }
@@ -38,6 +37,9 @@ public:
     double* g_bias_virial) = 0;
 
   virtual void check() {}
+
+protected:
+  explicit EnhancedSamplingCV(const std::string& name) : name_(name) {}
 
 private:
   std::string name_;

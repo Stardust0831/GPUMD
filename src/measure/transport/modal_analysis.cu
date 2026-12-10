@@ -254,7 +254,7 @@ void MODAL_ANALYSIS::compute_heat(
   elemwise_mass_scale<<<grid_size, BLOCK_SIZE>>>(
     num_participating_,
     N1_,
-    sqrtmass.data(),
+    sqrtmass_.data(),
     velocity_per_atom.data(),
     velocity_per_atom.data() + number_of_atoms,
     velocity_per_atom.data() + 2 * number_of_atoms,
@@ -276,7 +276,7 @@ void MODAL_ANALYSIS::compute_heat(
     virial_per_atom.data() + number_of_atoms * 7,
     virial_per_atom.data() + number_of_atoms * 8,
     virial_per_atom.data() + number_of_atoms * 2,
-    rsqrtmass.data(),
+    rsqrtmass_.data(),
     smx_.data(),
     smy_.data(),
     smz_.data());
@@ -290,41 +290,41 @@ void MODAL_ANALYSIS::compute_heat(
   gpublasSgemv(
     ma_handle_,
     GPUBLAS_OP_N,
-    num_modes,
+    num_modes_,
     num_participating_,
     &alpha,
-    eigx.data(),
-    num_modes,
+    eigx_.data(),
+    num_modes_,
     mvx_.data(),
     stride,
     &beta,
-    xdot.data(),
+    xdot_.data(),
     stride);
   gpublasSgemv(
     ma_handle_,
     GPUBLAS_OP_N,
-    num_modes,
+    num_modes_,
     num_participating_,
     &alpha,
-    eigy.data(),
-    num_modes,
+    eigy_.data(),
+    num_modes_,
     mvy_.data(),
     stride,
     &alpha,
-    xdot.data(),
+    xdot_.data(),
     stride);
   gpublasSgemv(
     ma_handle_,
     GPUBLAS_OP_N,
-    num_modes,
+    num_modes_,
     num_participating_,
     &alpha,
-    eigz.data(),
-    num_modes,
+    eigz_.data(),
+    num_modes_,
     mvz_.data(),
     stride,
     &alpha,
-    xdot.data(),
+    xdot_.data(),
     stride);
 
   // Calculate intermediate value
@@ -333,91 +333,91 @@ void MODAL_ANALYSIS::compute_heat(
     ma_handle_,
     GPUBLAS_OP_N,
     GPUBLAS_OP_N,
-    num_modes,
+    num_modes_,
     3,
     num_participating_,
     &alpha,
-    eigx.data(),
-    num_modes,
+    eigx_.data(),
+    num_modes_,
     smx_.data(),
     num_participating_,
     &beta,
-    jmx.data(),
-    num_modes);
+    jmx_.data(),
+    num_modes_);
   gpublasSgemm(
     ma_handle_,
     GPUBLAS_OP_N,
     GPUBLAS_OP_N,
-    num_modes,
+    num_modes_,
     3,
     num_participating_,
     &alpha,
-    eigy.data(),
-    num_modes,
+    eigy_.data(),
+    num_modes_,
     smy_.data(),
     num_participating_,
     &beta,
-    jmy.data(),
-    num_modes);
+    jmy_.data(),
+    num_modes_);
   gpublasSgemm(
     ma_handle_,
     GPUBLAS_OP_N,
     GPUBLAS_OP_N,
-    num_modes,
+    num_modes_,
     3,
     num_participating_,
     &alpha,
-    eigz.data(),
-    num_modes,
+    eigz_.data(),
+    num_modes_,
     smz_.data(),
     num_participating_,
     &beta,
-    jmz.data(),
-    num_modes);
+    jmz_.data(),
+    num_modes_);
 
   // calculate modal heat current
   gpublasSdgmm(
     ma_handle_,
     GPUBLAS_SIDE_LEFT,
-    num_modes,
+    num_modes_,
     3,
-    jmx.data(),
-    num_modes,
-    xdot.data(),
+    jmx_.data(),
+    num_modes_,
+    xdot_.data(),
     stride,
-    jmx.data(),
-    num_modes);
+    jmx_.data(),
+    num_modes_);
   gpublasSdgmm(
     ma_handle_,
     GPUBLAS_SIDE_LEFT,
-    num_modes,
+    num_modes_,
     3,
-    jmy.data(),
-    num_modes,
-    xdot.data(),
+    jmy_.data(),
+    num_modes_,
+    xdot_.data(),
     stride,
-    jmy.data(),
-    num_modes);
+    jmy_.data(),
+    num_modes_);
   gpublasSdgmm(
     ma_handle_,
     GPUBLAS_SIDE_LEFT,
-    num_modes,
+    num_modes_,
     3,
-    jmz.data(),
-    num_modes,
-    xdot.data(),
+    jmz_.data(),
+    num_modes_,
+    xdot_.data(),
     stride,
-    jmz.data(),
-    num_modes);
+    jmz_.data(),
+    num_modes_);
 
   // Prepare modal heat current for jxi, jxo, jyi, jyo, jz format
-  grid_size = (num_modes - 1) / BLOCK_SIZE + 1;
-  if (method == GKMA_METHOD) {
+  grid_size = (num_modes_ - 1) / BLOCK_SIZE + 1;
+  if (method_ == GKMA_METHOD) {
     gpu_update_jm<SET>
-      <<<grid_size, BLOCK_SIZE>>>(num_modes, jmx.data(), jmy.data(), jmz.data(), jm.data());
-  } else if (method == HNEMA_METHOD) {
+      <<<grid_size, BLOCK_SIZE>>>(num_modes_, jmx_.data(), jmy_.data(), jmz_.data(), jm_.data());
+  } else if (method_ == HNEMA_METHOD) {
     gpu_update_jm<ACCUMULATE>
-      <<<grid_size, BLOCK_SIZE>>>(num_modes, jmx.data(), jmy.data(), jmz.data(), jm.data());
+      <<<grid_size, BLOCK_SIZE>>>(num_modes_, jmx_.data(), jmy_.data(), jmz_.data(), jm_.data());
   }
   GPU_CHECK_KERNEL
 }
@@ -426,10 +426,10 @@ void MODAL_ANALYSIS::setN(const std::vector<int>& cpu_type_size)
 {
   N1_ = 0;
   N2_ = 0;
-  for (int n = 0; n < atom_begin; ++n) {
+  for (int n = 0; n < atom_begin_; ++n) {
     N1_ += cpu_type_size[n];
   }
-  for (int n = 0; n <= atom_end; ++n) {
+  for (int n = 0; n <= atom_end_; ++n) {
     N2_ += cpu_type_size[n];
   }
 
@@ -476,11 +476,11 @@ void MODAL_ANALYSIS::read_eigenvectors(std::ifstream& eigfile)
   const size_t values_per_mode = static_cast<size_t>(num_participating_) * 3;
   const size_t bytes_per_mode = values_per_mode * sizeof(float);
   if (
-    static_cast<size_t>(first_mode) >
+    static_cast<size_t>(first_mode_) >
     static_cast<size_t>(std::numeric_limits<std::streamoff>::max()) / bytes_per_mode) {
     PRINT_INPUT_ERROR("Eigenvector file offset is too large.");
   }
-  eigfile.seekg(static_cast<std::streamoff>(bytes_per_mode * first_mode));
+  eigfile.seekg(static_cast<std::streamoff>(bytes_per_mode * first_mode_));
   if (!eigfile) {
     PRINT_INPUT_ERROR("Cannot seek to the requested mode in eigenvector.in.");
   }
@@ -488,11 +488,11 @@ void MODAL_ANALYSIS::read_eigenvectors(std::ifstream& eigfile)
   // Limit staging to 8 MiB, or one complete mode if it is larger.
   const size_t staging_bytes = 8 * 1024 * 1024;
   const int modes_per_chunk = static_cast<int>(
-    std::min(static_cast<size_t>(num_modes), std::max(size_t{1}, staging_bytes / bytes_per_mode)));
+    std::min(static_cast<size_t>(num_modes_), std::max(size_t{1}, staging_bytes / bytes_per_mode)));
   std::vector<float> cpu_modes(values_per_mode * modes_per_chunk);
   GPU_Vector<float> gpu_modes(cpu_modes.size());
-  for (int begin = 0; begin < num_modes;) {
-    const int count = std::min(modes_per_chunk, num_modes - begin);
+  for (int begin = 0; begin < num_modes_;) {
+    const int count = std::min(modes_per_chunk, num_modes_ - begin);
     const size_t values = values_per_mode * count;
     if (!eigfile.read(
           reinterpret_cast<char*>(cpu_modes.data()),
@@ -504,13 +504,13 @@ void MODAL_ANALYSIS::read_eigenvectors(std::ifstream& eigfile)
     const dim3 blocks((num_participating_ - 1) / 32 + 1, (count - 1) / 32 + 1, 3);
     gpu_store_eigenvectors<<<blocks, threads>>>(
       num_participating_,
-      num_modes,
+      num_modes_,
       begin,
       count,
       gpu_modes.data(),
-      eigx.data(),
-      eigy.data(),
-      eigz.data());
+      eigx_.data(),
+      eigy_.data(),
+      eigz_.data());
     GPU_CHECK_KERNEL
     begin += count;
   }
@@ -525,42 +525,42 @@ void MODAL_ANALYSIS::pre_run(
   Box& box,
   Force& force)
 {
-  if (!compute)
+  if (!compute_)
     return;
-  num_modes = last_mode - first_mode + 1;
-  samples_per_output_ = output_interval / sample_interval;
+  num_modes_ = last_mode_ - first_mode_ + 1;
+  samples_per_output_ = output_interval_ / sample_interval_;
   setN(atom.cpu_type_size);
 
-  if (method == GKMA_METHOD) {
-    strcpy(output_file_position, "heatmode.out");
-  } else if (method == HNEMA_METHOD) {
-    strcpy(output_file_position, "kappamode.out");
+  if (method_ == GKMA_METHOD) {
+    strcpy(output_file_position_, "heatmode.out");
+  } else if (method_ == HNEMA_METHOD) {
+    strcpy(output_file_position_, "kappamode.out");
     force_sum_.resize(3);
   }
 
   if (num_participating_ <= 0) {
     PRINT_INPUT_ERROR("Modal analysis requires at least one participating atom.");
   }
-  const size_t eig_size = static_cast<size_t>(num_participating_) * num_modes;
-  eigx.resize(eig_size);
-  eigy.resize(eig_size);
-  eigz.resize(eig_size);
+  const size_t eig_size = static_cast<size_t>(num_participating_) * num_modes_;
+  eigx_.resize(eig_size);
+  eigy_.resize(eig_size);
+  eigz_.resize(eig_size);
 
   // initialize eigenvector data structures
-  strcpy(eig_file_position, "eigenvector.in");
+  strcpy(eig_file_position_, "eigenvector.in");
   std::ifstream eigfile;
-  eigfile.open(eig_file_position, std::ios::in | std::ios::binary);
+  eigfile.open(eig_file_position_, std::ios::in | std::ios::binary);
   if (!eigfile) {
     PRINT_INPUT_ERROR("Cannot open eigenvector.in file.");
   }
 
   // Setup binning
   std::vector<int> cpu_bin_count;
-  if (f_flag) {
-    std::vector<double> f(num_modes);
-    eigfile.seekg((first_mode - 1) * sizeof(float));
+  if (f_flag_) {
+    std::vector<double> f(num_modes_);
+    eigfile.seekg((first_mode_ - 1) * sizeof(float));
     float om2;
-    for (int i = 0; i < num_modes; i++) {
+    for (int i = 0; i < num_modes_; i++) {
       if (!eigfile.read(reinterpret_cast<char*>(&om2), sizeof(float))) {
         PRINT_INPUT_ERROR("Cannot read frequencies from eigenvector.in.");
       }
@@ -569,30 +569,30 @@ void MODAL_ANALYSIS::pre_run(
     double fmax, fmin; // freq are in ascending order in file
     int shift;
     const double epsilon = 1.e-6;
-    fmax = (floor(std::abs(f[num_modes - 1]) / f_bin_size) + 1) * f_bin_size;
-    fmin = floor(std::abs(f[0]) / f_bin_size) * f_bin_size;
-    shift = floor(std::abs(fmin) / f_bin_size + epsilon);
-    num_bins_ = floor((fmax - fmin) / f_bin_size + epsilon);
+    fmax = (floor(std::abs(f[num_modes_ - 1]) / f_bin_size_) + 1) * f_bin_size_;
+    fmin = floor(std::abs(f[0]) / f_bin_size_) * f_bin_size_;
+    shift = floor(std::abs(fmin) / f_bin_size_ + epsilon);
+    num_bins_ = floor((fmax - fmin) / f_bin_size_ + epsilon);
 
     cpu_bin_count.resize(num_bins_, 0);
-    for (int i = 0; i < num_modes; i++)
-      cpu_bin_count[int(std::abs(f[i] / f_bin_size)) - shift]++;
+    for (int i = 0; i < num_modes_; i++)
+      cpu_bin_count[int(std::abs(f[i] / f_bin_size_)) - shift]++;
 
   } else {
-    num_bins_ = (int)ceil((double)num_modes / (double)bin_size);
-    cpu_bin_count.assign(num_bins_, bin_size);
-    if (num_modes % bin_size != 0) {
-      cpu_bin_count[num_bins_ - 1] = num_modes % bin_size;
+    num_bins_ = (int)ceil((double)num_modes_ / (double)bin_size_);
+    cpu_bin_count.assign(num_bins_, bin_size_);
+    if (num_modes_ % bin_size_ != 0) {
+      cpu_bin_count[num_bins_ - 1] = num_modes_ % bin_size_;
     }
   }
 
   std::vector<int> cpu_bin_sum(num_bins_, 0);
   for (int i = 1; i < num_bins_; i++)
     cpu_bin_sum[i] = cpu_bin_sum[i - 1] + cpu_bin_count[i - 1];
-  bin_count.resize(num_bins_);
-  bin_sum.resize(num_bins_);
-  bin_count.copy_from_host(cpu_bin_count.data());
-  bin_sum.copy_from_host(cpu_bin_sum.data());
+  bin_count_.resize(num_bins_);
+  bin_sum_.resize(num_bins_);
+  bin_count_.copy_from_host(cpu_bin_count.data());
+  bin_sum_.copy_from_host(cpu_bin_sum.data());
 
   read_eigenvectors(eigfile);
   eigfile.close();
@@ -603,19 +603,19 @@ void MODAL_ANALYSIS::pre_run(
   mvz_.resize(num_participating_);
 
   // Allocate modal velocities
-  xdot.resize(num_modes);
+  xdot_.resize(num_modes_);
 
   // Allocate modal measured quantities
-  size_t jmxyz_size = num_modes * 3;
-  jmx.resize(jmxyz_size);
-  jmy.resize(jmxyz_size);
-  jmz.resize(jmxyz_size);
+  size_t jmxyz_size = num_modes_ * 3;
+  jmx_.resize(jmxyz_size);
+  jmy_.resize(jmxyz_size);
+  jmz_.resize(jmxyz_size);
 
-  num_heat_stored_ = num_modes * NUM_OF_HEAT_COMPONENTS;
-  jm.resize(num_heat_stored_, 0.0f);
+  num_heat_stored_ = num_modes_ * NUM_OF_HEAT_COMPONENTS;
+  jm_.resize(num_heat_stored_, 0.0f);
 
   size_t bin_out_size = num_bins_ * NUM_OF_HEAT_COMPONENTS;
-  bin_out.resize(bin_out_size);
+  bin_out_.resize(bin_out_size);
   cpu_bin_out_.resize(bin_out_size);
 
   size_t sm_size = num_participating_ * 3;
@@ -624,10 +624,10 @@ void MODAL_ANALYSIS::pre_run(
   smz_.resize(sm_size);
 
   // prepare masses
-  sqrtmass.resize(num_participating_);
-  rsqrtmass.resize(num_participating_);
+  sqrtmass_.resize(num_participating_);
+  rsqrtmass_.resize(num_participating_);
   gpu_set_mass_terms<<<(num_participating_ - 1) / BLOCK_SIZE + 1, BLOCK_SIZE>>>(
-    num_participating_, N1_, atom.mass.data(), sqrtmass.data(), rsqrtmass.data());
+    num_participating_, N1_, atom.mass.data(), sqrtmass_.data(), rsqrtmass_.data());
   GPU_CHECK_KERNEL
 
   gpublasCreate(&ma_handle_);
@@ -642,7 +642,7 @@ void MODAL_ANALYSIS::post_force(
   Box& box,
   Force& force)
 {
-  if (!compute || method != HNEMA_METHOD)
+  if (!compute_ || method_ != HNEMA_METHOD)
     return;
 
   apply_hnemd_force(
@@ -666,33 +666,33 @@ void MODAL_ANALYSIS::end_of_step(
   GPU_Vector<double>& thermo,
   Force& force)
 {
-  if (!compute)
+  if (!compute_)
     return;
-  if (!((step + 1) % sample_interval == 0))
+  if (!((step + 1) % sample_interval_ == 0))
     return;
 
   compute_heat(atom.velocity_per_atom, atom.virial_per_atom);
 
-  if (method == HNEMA_METHOD && !((step + 1) % output_interval == 0))
+  if (method_ == HNEMA_METHOD && !((step + 1) % output_interval_ == 0))
     return;
 
   gpu_bin_modes<<<num_bins_, BIN_BLOCK>>>(
-    num_modes, bin_count.data(), bin_sum.data(), num_bins_, jm.data(), bin_out.data());
+    num_modes_, bin_count_.data(), bin_sum_.data(), num_bins_, jm_.data(), bin_out_.data());
   GPU_CHECK_KERNEL
 
-  if (method == HNEMA_METHOD) {
+  if (method_ == HNEMA_METHOD) {
     const double temperature = integrate.get_temperature2();
     float factor =
       KAPPA_UNIT_CONVERSION / (box.get_volume() * temperature * fe_ * (float)samples_per_output_);
     int num_bins_stored = num_bins_ * NUM_OF_HEAT_COMPONENTS;
     gpu_scale_jm<<<(num_bins_stored - 1) / BLOCK_SIZE + 1, BLOCK_SIZE>>>(
-      num_bins_stored, factor, bin_out.data());
+      num_bins_stored, factor, bin_out_.data());
     GPU_CHECK_KERNEL
   }
 
   // Compute thermal conductivity and output
-  bin_out.copy_to_host(cpu_bin_out_.data());
-  FILE* fid = fopen(output_file_position, "a");
+  bin_out_.copy_to_host(cpu_bin_out_.data());
+  FILE* fid = fopen(output_file_position_, "a");
   for (int i = 0; i < num_bins_; i++) {
     fprintf(
       fid,
@@ -706,9 +706,9 @@ void MODAL_ANALYSIS::end_of_step(
   fflush(fid);
   fclose(fid);
 
-  if (method == HNEMA_METHOD) {
+  if (method_ == HNEMA_METHOD) {
     int grid_size = (num_heat_stored_ - 1) / BLOCK_SIZE + 1;
-    gpu_reset_data<<<grid_size, BLOCK_SIZE>>>(num_heat_stored_, jm.data());
+    gpu_reset_data<<<grid_size, BLOCK_SIZE>>>(num_heat_stored_, jm_.data());
     GPU_CHECK_KERNEL
   }
 }
@@ -716,11 +716,11 @@ void MODAL_ANALYSIS::end_of_step(
 void MODAL_ANALYSIS::post_run(
   const int number_of_steps, const double time_step, Integrate& integrate, Atom& atom, Box& box)
 {
-  if (!compute)
+  if (!compute_)
     return;
   gpublasDestroy(ma_handle_);
-  compute = 0;
-  method = NO_METHOD;
+  compute_ = 0;
+  method_ = NO_METHOD;
 }
 
 MODAL_ANALYSIS::MODAL_ANALYSIS(
@@ -739,8 +739,8 @@ void MODAL_ANALYSIS::parse_compute_gkma(
   const std::vector<std::string>& tokens, const int number_of_types)
 {
   const int num_param = tokens.size();
-  compute = 1;
-  method = GKMA_METHOD;
+  compute_ = 1;
+  method_ = GKMA_METHOD;
 
   printf("Compute modal heat current using GKMA method.\n");
 
@@ -754,19 +754,19 @@ void MODAL_ANALYSIS::parse_compute_gkma(
     PRINT_INPUT_ERROR("compute_gkma should have 5 parameters.\n");
   }
   if (
-    !is_valid_int(tokens[1], &sample_interval) || !is_valid_int(tokens[2], &first_mode) ||
-    !is_valid_int(tokens[3], &last_mode)) {
+    !is_valid_int(tokens[1], &sample_interval_) || !is_valid_int(tokens[2], &first_mode_) ||
+    !is_valid_int(tokens[3], &last_mode_)) {
     PRINT_INPUT_ERROR("A parameter for GKMA should be an integer.\n");
   }
 
   if (tokens[4] == "bin_size") {
-    f_flag = 0;
-    if (!is_valid_int(tokens[5], &bin_size)) {
+    f_flag_ = 0;
+    if (!is_valid_int(tokens[5], &bin_size_)) {
       PRINT_INPUT_ERROR("GKMA bin_size must be an integer.\n");
     }
   } else if (tokens[4] == "f_bin_size") {
-    f_flag = 1;
-    if (!is_valid_real(tokens[5], &f_bin_size)) {
+    f_flag_ = 1;
+    if (!is_valid_real(tokens[5], &f_bin_size_)) {
       PRINT_INPUT_ERROR("GKMA f_bin_size must be a real number.\n");
     }
   } else {
@@ -774,50 +774,50 @@ void MODAL_ANALYSIS::parse_compute_gkma(
   }
 
   // Parameter checking
-  if (sample_interval < 1 || first_mode < 1 || last_mode < 1)
+  if (sample_interval_ < 1 || first_mode_ < 1 || last_mode_ < 1)
     PRINT_INPUT_ERROR("compute_gkma parameters must be positive integers.\n");
-  if (first_mode > last_mode)
+  if (first_mode_ > last_mode_)
     PRINT_INPUT_ERROR("first_mode <= last_mode required.\n");
 
   printf(
     "    sample_interval is %d.\n"
     "    first_mode is %d.\n"
     "    last_mode is %d.\n",
-    sample_interval,
-    first_mode,
-    last_mode);
+    sample_interval_,
+    first_mode_,
+    last_mode_);
 
-  if (f_flag) {
-    if (f_bin_size <= 0.0) {
+  if (f_flag_) {
+    if (f_bin_size_ <= 0.0) {
       PRINT_INPUT_ERROR("bin_size must be greater than zero.\n");
     }
     printf(
       "    Bin by frequency.\n"
       "    f_bin_size is %f THz.\n",
-      f_bin_size);
+      f_bin_size_);
   } else {
-    if (bin_size < 1) {
+    if (bin_size_ < 1) {
       PRINT_INPUT_ERROR("compute_gkma parameters must be positive integers.\n");
     }
     printf(
       "    Bin by modes.\n"
       "    bin_size is %d bins.\n",
-      bin_size);
+      bin_size_);
   }
 
   // Hidden feature implementation
   if (num_param == 9) {
     if (tokens[6] == "atom_range") {
-      if (!is_valid_int(tokens[7], &atom_begin) || !is_valid_int(tokens[8], &atom_end)) {
+      if (!is_valid_int(tokens[7], &atom_begin_) || !is_valid_int(tokens[8], &atom_end_)) {
         PRINT_INPUT_ERROR("GKMA atom_begin & atom_end must be integers.\n");
       }
-      if (atom_begin > atom_end) {
+      if (atom_begin_ > atom_end_) {
         PRINT_INPUT_ERROR("atom_begin must be less than atom_end.\n");
       }
-      if (atom_begin < 0) {
+      if (atom_begin_ < 0) {
         PRINT_INPUT_ERROR("atom_begin must be greater than 0.\n");
       }
-      if (atom_end >= number_of_types) {
+      if (atom_end_ >= number_of_types) {
         PRINT_INPUT_ERROR("atom_end must be greater than 0.\n");
       }
     } else {
@@ -826,12 +826,12 @@ void MODAL_ANALYSIS::parse_compute_gkma(
     printf(
       "    Use select atom range.\n"
       "    Atom types %d to %d.\n",
-      atom_begin,
-      atom_end);
+      atom_begin_,
+      atom_end_);
   } else // default behavior
   {
-    atom_begin = 0;
-    atom_end = number_of_types - 1;
+    atom_begin_ = 0;
+    atom_end_ = number_of_types - 1;
   }
 }
 
@@ -839,8 +839,8 @@ void MODAL_ANALYSIS::parse_compute_hnema(
   const std::vector<std::string>& tokens, const int number_of_types)
 {
   const int num_param = tokens.size();
-  compute = 1;
-  method = HNEMA_METHOD;
+  compute_ = 1;
+  method_ = HNEMA_METHOD;
 
   printf("Compute modal thermal conductivity using HNEMA method.\n");
 
@@ -854,8 +854,8 @@ void MODAL_ANALYSIS::parse_compute_hnema(
     PRINT_INPUT_ERROR("compute_hnema should have 9 parameters.\n");
   }
   if (
-    !is_valid_int(tokens[1], &sample_interval) || !is_valid_int(tokens[2], &output_interval) ||
-    !is_valid_int(tokens[6], &first_mode) || !is_valid_int(tokens[7], &last_mode)) {
+    !is_valid_int(tokens[1], &sample_interval_) || !is_valid_int(tokens[2], &output_interval_) ||
+    !is_valid_int(tokens[6], &first_mode_) || !is_valid_int(tokens[7], &last_mode_)) {
     PRINT_INPUT_ERROR("A parameter for HNEMA should be an integer.\n");
   }
 
@@ -875,13 +875,13 @@ void MODAL_ANALYSIS::parse_compute_hnema(
   fe_ = sqrt(fe_x_ * fe_x_ + fe_y_ * fe_y_ + fe_z_ * fe_z_);
 
   if (tokens[8] == "bin_size") {
-    f_flag = 0;
-    if (!is_valid_int(tokens[9], &bin_size)) {
+    f_flag_ = 0;
+    if (!is_valid_int(tokens[9], &bin_size_)) {
       PRINT_INPUT_ERROR("HNEMA bin_size must be an integer.\n");
     }
   } else if (tokens[8] == "f_bin_size") {
-    f_flag = 1;
-    if (!is_valid_real(tokens[9], &f_bin_size)) {
+    f_flag_ = 1;
+    if (!is_valid_real(tokens[9], &f_bin_size_)) {
       PRINT_INPUT_ERROR("HNEMA f_bin_size must be a real number.\n");
     }
   } else {
@@ -889,11 +889,11 @@ void MODAL_ANALYSIS::parse_compute_hnema(
   }
 
   // Parameter checking
-  if (sample_interval < 1 || output_interval < 1 || first_mode < 1 || last_mode < 1)
+  if (sample_interval_ < 1 || output_interval_ < 1 || first_mode_ < 1 || last_mode_ < 1)
     PRINT_INPUT_ERROR("compute_hnema parameters must be positive integers.\n");
-  if (first_mode > last_mode)
+  if (first_mode_ > last_mode_)
     PRINT_INPUT_ERROR("first_mode <= last_mode required.\n");
-  if (output_interval % sample_interval != 0)
+  if (output_interval_ % sample_interval_ != 0)
     PRINT_INPUT_ERROR("sample_interval must divide output_interval an integer\n"
                       " number of times.\n");
 
@@ -902,42 +902,42 @@ void MODAL_ANALYSIS::parse_compute_hnema(
     "    output_interval is %d.\n"
     "    first_mode is %d.\n"
     "    last_mode is %d.\n",
-    sample_interval,
-    output_interval,
-    first_mode,
-    last_mode);
+    sample_interval_,
+    output_interval_,
+    first_mode_,
+    last_mode_);
 
-  if (f_flag) {
-    if (f_bin_size <= 0.0) {
+  if (f_flag_) {
+    if (f_bin_size_ <= 0.0) {
       PRINT_INPUT_ERROR("bin_size must be greater than zero.\n");
     }
     printf(
       "    Bin by frequency.\n"
       "    f_bin_size is %f THz.\n",
-      f_bin_size);
+      f_bin_size_);
   } else {
-    if (bin_size < 1) {
+    if (bin_size_ < 1) {
       PRINT_INPUT_ERROR("compute_hnema parameters must be positive integers.\n");
     }
     printf(
       "    Bin by modes.\n"
       "    bin_size is %d modes.\n",
-      bin_size);
+      bin_size_);
   }
 
   // Hidden feature implementation
   if (num_param == 13) {
     if (tokens[10] == "atom_range") {
-      if (!is_valid_int(tokens[11], &atom_begin) || !is_valid_int(tokens[12], &atom_end)) {
+      if (!is_valid_int(tokens[11], &atom_begin_) || !is_valid_int(tokens[12], &atom_end_)) {
         PRINT_INPUT_ERROR("HNEMA atom_begin & atom_end must be integers.\n");
       }
-      if (atom_begin > atom_end) {
+      if (atom_begin_ > atom_end_) {
         PRINT_INPUT_ERROR("atom_begin must be less than atom_end.\n");
       }
-      if (atom_begin < 0) {
+      if (atom_begin_ < 0) {
         PRINT_INPUT_ERROR("atom_begin must be greater than 0.\n");
       }
-      if (atom_end >= number_of_types) {
+      if (atom_end_ >= number_of_types) {
         PRINT_INPUT_ERROR("atom_end must be greater than 0.\n");
       }
     } else {
@@ -946,11 +946,11 @@ void MODAL_ANALYSIS::parse_compute_hnema(
     printf(
       "    Use select atom range.\n"
       "    Atom types %d to %d.\n",
-      atom_begin,
-      atom_end);
+      atom_begin_,
+      atom_end_);
   } else // default behavior
   {
-    atom_begin = 0;
-    atom_end = number_of_types - 1;
+    atom_begin_ = 0;
+    atom_end_ = number_of_types - 1;
   }
 }

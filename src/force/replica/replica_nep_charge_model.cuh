@@ -28,25 +28,6 @@ Charge NEP (qNEP) model of replica dynamics, a copy of NEP_Charge
 
 class RunInput;
 
-struct NEP_Charge_Replica_Data {
-  GPU_Vector<float> f12x; // 3-body or manybody partial forces
-  GPU_Vector<float> f12y; // 3-body or manybody partial forces
-  GPU_Vector<float> f12z; // 3-body or manybody partial forces
-  GPU_Vector<float> Fp;
-  GPU_Vector<float> sum_fxyz;
-  GPU_Vector<double> energy_reference;
-  GPU_Vector<int> NN_radial;    // radial neighbor list
-  GPU_Vector<int> NL_radial;    // radial neighbor list
-  GPU_Vector<int> NN_angular;   // angular neighbor list
-  GPU_Vector<int> NL_angular;   // angular neighbor list
-  GPU_Vector<float> parameters; // parameters to be optimized
-  std::vector<int> cpu_NN_radial;
-  std::vector<int> cpu_NN_angular;
-  GPU_Vector<float> D_real;
-  GPU_Vector<float> charge;
-  GPU_Vector<float> charge_derivative;
-};
-
 class NEP_Charge_Replica_Model : public Potential
 {
 public:
@@ -98,7 +79,6 @@ public:
   };
 
   using ExpandedBox = Replica_Expanded_Box;
-  using Small_Box_Data = Replica_Small_Box_Data;
 
   struct Charge_Para {
     float alpha = 0.5f; // 1 / (2 Angstrom)
@@ -128,6 +108,10 @@ protected:
   // Stream for all kernel launches, set by the derived class (replica dynamics evaluates
   // one qNEP per replica stream).
   gpuStream_t stream_ = nullptr;
+
+private:
+  using Small_Box_Data = Replica_Small_Box_Data;
+
   int num_calls_large_box_ = 0;
   int num_calls_small_box_ = 0;
 
@@ -140,14 +124,20 @@ protected:
     const int*& NN,
     const int*& NL) = 0;
 
+protected:
   ParaMB paramb_;
+
+private:
   ANN annmb_;
   ZBL zbl_;
   ExpandedBox ebox_;
   Charge_Para charge_para_;
+
+protected:
   Replica_Ewald ewald_;
   Replica_PPPM pppm_;
 
+private:
   void update_potential(float* parameters, ANN& ann);
 
   void compute_small_box(
@@ -172,7 +162,25 @@ protected:
   double pppm_spacing_;
   void check_ewald_pppm(const RunInput& run_input);
 
-private:
+  struct NEP_Charge_Replica_Data {
+    GPU_Vector<float> f12x; // 3-body or manybody partial forces
+    GPU_Vector<float> f12y; // 3-body or manybody partial forces
+    GPU_Vector<float> f12z; // 3-body or manybody partial forces
+    GPU_Vector<float> Fp;
+    GPU_Vector<float> sum_fxyz;
+    GPU_Vector<double> energy_reference;
+    GPU_Vector<int> NN_radial;    // radial neighbor list
+    GPU_Vector<int> NL_radial;    // radial neighbor list
+    GPU_Vector<int> NN_angular;   // angular neighbor list
+    GPU_Vector<int> NL_angular;   // angular neighbor list
+    GPU_Vector<float> parameters; // parameters to be optimized
+    std::vector<int> cpu_NN_radial;
+    std::vector<int> cpu_NN_angular;
+    GPU_Vector<float> D_real;
+    GPU_Vector<float> charge;
+    GPU_Vector<float> charge_derivative;
+  };
+
   NEP_Charge_Replica_Data nep_data_;
   Small_Box_Data small_box_data_;
 };

@@ -47,7 +47,7 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
-protected:
+private:
   double mas_nhc1_[NOSE_HOOVER_CHAIN_LENGTH];
   double pos_nhc1_[NOSE_HOOVER_CHAIN_LENGTH];
   double vel_nhc1_[NOSE_HOOVER_CHAIN_LENGTH];
@@ -111,7 +111,6 @@ protected:
     GPU_Vector<double>& position_per_atom,
     GPU_Vector<double>& velocity_per_atom);
 
-private:
   void parse(const std::vector<std::string>& tokens, const std::vector<Group>& group);
   void parse_heat_groups(const std::vector<std::string>& tokens, const std::vector<Group>& group);
 

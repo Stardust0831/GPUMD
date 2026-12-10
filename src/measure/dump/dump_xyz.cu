@@ -34,6 +34,50 @@ Major contributors:
 #include "utilities/gpu_macro.cuh"
 #include "utilities/gpu_vector.cuh"
 #include "utilities/read_file.cuh"
+#include <iomanip>
+#include <sstream>
+#include <sys/stat.h>
+
+void Dump_XYZ::XYZFrameSplitter::reset(const std::string& filename, int frames_per_file)
+{
+  filename_ = filename;
+  frames_per_file_ = frames_per_file;
+  frames_in_file_ = 0;
+  next_index_ = 1;
+}
+
+bool Dump_XYZ::XYZFrameSplitter::needs_new_file() const { return frames_in_file_ == 0; }
+
+void Dump_XYZ::XYZFrameSplitter::frame_written()
+{
+  if (++frames_in_file_ == frames_per_file_) {
+    frames_in_file_ = 0;
+  }
+}
+
+std::string Dump_XYZ::XYZFrameSplitter::next_filename()
+{
+  // Do not overwrite previous output, including across restarts or multiple run commands.
+  for (;;) {
+    const std::string candidate = numbered_filename(next_index_++);
+    struct stat file_info;
+    if (::stat(candidate.c_str(), &file_info) != 0) {
+      return candidate;
+    }
+  }
+}
+
+std::string Dump_XYZ::XYZFrameSplitter::numbered_filename(unsigned long long index) const
+{
+  std::ostringstream suffix;
+  suffix << '_' << std::setfill('0') << std::setw(4) << index;
+  const auto slash = filename_.find_last_of("/\\");
+  const auto dot = filename_.find_last_of('.');
+  if (dot != std::string::npos && dot > 0 && (slash == std::string::npos || dot > slash + 1)) {
+    return filename_.substr(0, dot) + suffix.str() + filename_.substr(dot);
+  }
+  return filename_ + suffix.str();
+}
 
 static __global__ void gpu_sum(const int N, const double* g_data, double* g_data_sum)
 {

@@ -42,22 +42,6 @@ struct ILP_CBN_Para {
   float rcut_global[MAX_TYPE_ILP_TERSOFF][MAX_TYPE_ILP_TERSOFF]; // scale
 };
 
-struct ILP_CBN_Data {
-  GPU_Vector<int> NN, NL;
-  GPU_Vector<int> reduce_NL;
-  GPU_Vector<int> big_ilp_NN, big_ilp_NL;
-  GPU_Vector<int> ilp_NN, ilp_NL;
-  GPU_Vector<int> cell_count;
-  GPU_Vector<int> cell_count_sum;
-  GPU_Vector<int> cell_contents;
-  GPU_Vector<float> f12x;
-  GPU_Vector<float> f12y;
-  GPU_Vector<float> f12z;
-  GPU_Vector<float> f12x_ilp_neigh;
-  GPU_Vector<float> f12y_ilp_neigh;
-  GPU_Vector<float> f12z_ilp_neigh;
-};
-
 class ILP_TERSOFF : public Potential
 {
 public:
@@ -74,9 +58,25 @@ public:
     const std::vector<Group>& group,
     const float) override;
 
+private:
+  struct ILP_CBN_Data {
+    GPU_Vector<int> NN, NL;
+    GPU_Vector<int> reduce_NL;
+    GPU_Vector<int> big_ilp_NN, big_ilp_NL;
+    GPU_Vector<int> ilp_NN, ilp_NL;
+    GPU_Vector<int> cell_count;
+    GPU_Vector<int> cell_count_sum;
+    GPU_Vector<int> cell_contents;
+    GPU_Vector<float> f12x;
+    GPU_Vector<float> f12y;
+    GPU_Vector<float> f12z;
+    GPU_Vector<float> f12x_ilp_neigh;
+    GPU_Vector<float> f12y_ilp_neigh;
+    GPU_Vector<float> f12z_ilp_neigh;
+  };
+
   void initialize_tersoff_1988(FILE*, int num_atoms);
 
-protected:
   ILP_CBN_Para ilp_para_;
   ILP_CBN_Data ilp_data_;
   Tersoff1988_Data tersoff_data_;
@@ -86,7 +86,6 @@ protected:
   double rc_tersoff_;
   int num_types_;
 
-private:
   GPU_Exclusive_Scan cell_scan_;
 };
 

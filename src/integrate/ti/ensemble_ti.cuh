@@ -51,13 +51,13 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
+private:
   void find_thermo(
     const Box& box, const std::vector<Group>& group, const Atom& atom, GPU_Vector<double>& thermo);
   double get_espring_sum(const int number_of_atoms);
   void add_spring_force(const Box& box, Atom& atom);
   void init(const Atom& atom, const GPU_Vector<double>& thermo);
 
-protected:
   FILE* output_file_ = nullptr;
   double lambda_ = 0;
   double pe_, espring_;
@@ -69,6 +69,5 @@ protected:
   GPU_Vector<double> position_0_;
   std::vector<double> thermo_cpu_;
 
-private:
   void close_output_file(const bool print_message);
 };

@@ -1083,6 +1083,7 @@ void make_block(
 } // namespace
 
 struct NeSK::Eigensolver {
+private:
   std::size_t N_;
   std::size_t batch_size_;
   std::size_t M_;
@@ -1098,6 +1099,7 @@ struct NeSK::Eigensolver {
   GPU_Vector<int> info_;
   std::vector<int> info_cpu_;
 
+public:
   Eigensolver(std::size_t N_in, std::size_t batch_size_in, const bool prediction)
     : N_(N_in),
       batch_size_(batch_size_in),

@@ -49,6 +49,7 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
+private:
   void init(const int number_of_steps, const GPU_Vector<double>& thermo);
   void find_ti_thermo(
     const Box& box, const std::vector<Group>& group, const Atom& atom, GPU_Vector<double>& thermo);
@@ -69,7 +70,6 @@ public:
     const Atom& atom,
     GPU_Vector<double>& thermo) override;
 
-protected:
   FILE* output_file_ = nullptr;
   double lambda_f_;
   double lambda_ = 1, dlambda_ = 0;
@@ -79,6 +79,5 @@ protected:
   std::vector<double> thermo_cpu_;
   bool auto_switch_ = true;
 
-private:
   void close_output_file(const bool print_message);
 };

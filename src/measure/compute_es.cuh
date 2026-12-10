@@ -24,8 +24,6 @@ class Compute_es : public Action
 public:
   Compute_es(const std::vector<std::string>& tokens);
 
-  int sample_interval;
-
   void end_of_step(
     const int number_of_steps,
     const int step,
@@ -37,9 +35,11 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
+private:
   void parse(const std::vector<std::string>& tokens);
 
-private:
+  int sample_interval_;
+
   void initialize();
   void find_force(
     const int N,

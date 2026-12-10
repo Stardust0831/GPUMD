@@ -61,7 +61,7 @@ Ensemble_NPHug::Ensemble_NPHug(const std::vector<std::string>& tokens)
     } else if (tokens[i] == "iso" || tokens[i] == "aniso" || tokens[i] == "tri") {
       if (i + 2 >= num_params)
         PRINT_INPUT_ERROR("Pressure keyword requires two values.");
-      uniaxial_compress = -1;
+      uniaxial_compress_ = -1;
       use_barostat_ = true;
       if (!is_valid_real(tokens[i + 1], &p_start_[0][0]))
         PRINT_INPUT_ERROR("Wrong inputs for p_start keyword.");
@@ -95,7 +95,7 @@ Ensemble_NPHug::Ensemble_NPHug(const std::vector<std::string>& tokens)
         PRINT_INPUT_ERROR("Wrong inputs for p_start keyword.");
       if (!is_valid_real(tokens[i + 2], &p_stop_[0][0]))
         PRINT_INPUT_ERROR("Wrong inputs for p_stop keyword.");
-      uniaxial_compress = 0;
+      uniaxial_compress_ = 0;
       p_flag_[0][0] = 1;
       non_hydrostatic_ = 1;
       use_barostat_ = true;
@@ -107,7 +107,7 @@ Ensemble_NPHug::Ensemble_NPHug(const std::vector<std::string>& tokens)
         PRINT_INPUT_ERROR("Wrong inputs for p_start keyword.");
       if (!is_valid_real(tokens[i + 2], &p_stop_[1][1]))
         PRINT_INPUT_ERROR("Wrong inputs for p_stop keyword.");
-      uniaxial_compress = 1;
+      uniaxial_compress_ = 1;
       p_flag_[1][1] = 1;
       non_hydrostatic_ = 1;
       use_barostat_ = true;
@@ -119,7 +119,7 @@ Ensemble_NPHug::Ensemble_NPHug(const std::vector<std::string>& tokens)
         PRINT_INPUT_ERROR("Wrong inputs for p_start keyword.");
       if (!is_valid_real(tokens[i + 2], &p_stop_[2][2]))
         PRINT_INPUT_ERROR("Wrong inputs for p_stop keyword.");
-      uniaxial_compress = 2;
+      uniaxial_compress_ = 2;
       p_flag_[2][2] = 1;
       non_hydrostatic_ = 1;
       use_barostat_ = true;
@@ -127,24 +127,24 @@ Ensemble_NPHug::Ensemble_NPHug(const std::vector<std::string>& tokens)
     } else if (tokens[i] == "p0") {
       if (i + 1 >= num_params)
         PRINT_INPUT_ERROR("Missing value for p0 keyword.");
-      if (!is_valid_real(tokens[i + 1], &p0))
+      if (!is_valid_real(tokens[i + 1], &p0_))
         PRINT_INPUT_ERROR("Invalid p0 value.");
-      p0 /= PRESSURE_UNIT_CONVERSION;
-      p0_given = true;
+      p0_ /= PRESSURE_UNIT_CONVERSION;
+      p0_given_ = true;
       i += 2;
     } else if (tokens[i] == "v0") {
       if (i + 1 >= num_params)
         PRINT_INPUT_ERROR("Missing value for v0 keyword.");
-      if (!is_valid_real(tokens[i + 1], &v0))
+      if (!is_valid_real(tokens[i + 1], &v0_))
         PRINT_INPUT_ERROR("Invalid v0 value.");
-      v0_given = true;
+      v0_given_ = true;
       i += 2;
     } else if (tokens[i] == "e0") {
       if (i + 1 >= num_params)
         PRINT_INPUT_ERROR("Missing value for e0 keyword.");
-      if (!is_valid_real(tokens[i + 1], &e0))
+      if (!is_valid_real(tokens[i + 1], &e0_))
         PRINT_INPUT_ERROR("Invalid e0 value.");
-      e0_given = true;
+      e0_given_ = true;
       i += 2;
     } else {
       PRINT_INPUT_ERROR("Wrong input parameters.");
@@ -209,35 +209,35 @@ void Ensemble_NPHug::init_mttk(
 
   // get initial thermo info
   get_thermo(group, box, atom, thermo);
-  if (!v0_given)
-    v0 = v_current;
-  if (!e0_given)
-    e0 = e_current;
-  if (!p0_given)
-    p0 = p_nphug_current;
-  printf("    NPHug V0: %g A^3, E0: %g eV, P0: %g GPa\n", v0, e0, p0 * PRESSURE_UNIT_CONVERSION);
+  if (!v0_given_)
+    v0_ = v_current_;
+  if (!e0_given_)
+    e0_ = e_current_;
+  if (!p0_given_)
+    p0_ = p_nphug_current_;
+  printf("    NPHug V0: %g A^3, E0: %g eV, P0: %g GPa\n", v0_, e0_, p0_ * PRESSURE_UNIT_CONVERSION);
 }
 
 void Ensemble_NPHug::get_thermo(
   const std::vector<Group>& group, const Box& box, const Atom& atom, GPU_Vector<double>& thermo)
 {
   find_thermo(group, box, atom, thermo);
-  thermo.copy_to_host(thermo_info, 8);
-  v_current = box.get_volume();
-  t_current = thermo_info[0];
-  e_current = thermo_info[1] + 1.5 * atom.number_of_atoms * kB_ * t_current;
-  p_current_[0][0] = thermo_info[2];
-  p_current_[1][1] = thermo_info[3];
-  p_current_[2][2] = thermo_info[4];
-  p_current_[0][1] = p_current_[1][0] = thermo_info[5];
-  p_current_[0][2] = p_current_[2][0] = thermo_info[6];
-  p_current_[1][2] = p_current_[2][1] = thermo_info[7];
+  thermo.copy_to_host(thermo_info_, 8);
+  v_current_ = box.get_volume();
+  t_current_ = thermo_info_[0];
+  e_current_ = thermo_info_[1] + 1.5 * atom.number_of_atoms * kB_ * t_current_;
+  p_current_[0][0] = thermo_info_[2];
+  p_current_[1][1] = thermo_info_[3];
+  p_current_[2][2] = thermo_info_[4];
+  p_current_[0][1] = p_current_[1][0] = thermo_info_[5];
+  p_current_[0][2] = p_current_[2][0] = thermo_info_[6];
+  p_current_[1][2] = p_current_[2][1] = thermo_info_[7];
   if (couple_type_ != NONE)
     couple();
-  if (uniaxial_compress >= 0)
-    p_nphug_current = p_current_[uniaxial_compress][uniaxial_compress];
+  if (uniaxial_compress_ >= 0)
+    p_nphug_current_ = p_current_[uniaxial_compress_][uniaxial_compress_];
   else
-    p_nphug_current = (p_current_[0][0] + p_current_[1][1] + p_current_[2][2]) / 3.0;
+    p_nphug_current_ = (p_current_[0][0] + p_current_[1][1] + p_current_[2][2]) / 3.0;
 }
 
 void Ensemble_NPHug::get_target_temp(
@@ -251,17 +251,17 @@ void Ensemble_NPHug::get_target_temp(
   get_thermo(group, box, atom, thermo);
   t_current_from_thermo_ = true;
   // calculate hugoniot
-  dhugo = (0.5 * (p_nphug_current + p0) * (v0 - v_current)) + e0 - e_current;
-  dhugo /= 3 * atom.number_of_atoms * kB_;
+  dhugo_ = (0.5 * (p_nphug_current_ + p0_) * (v0_ - v_current_)) + e0_ - e_current_;
+  dhugo_ /= 3 * atom.number_of_atoms * kB_;
   int output_interval = number_of_steps / 10;
   if (output_interval < 1)
     output_interval = 1;
   if (step == 0 || step % output_interval == 0) {
-    printf("    NPHug info: current T: %f K, dHugoniot: %f K\n", t_current, dhugo);
+    printf("    NPHug info: current T: %f K, dHugoniot: %f K\n", t_current_, dhugo_);
   }
-  t_target = t_current + dhugo;
+  t_target_ = t_current_ + dhugo_;
   // prevent t_target from being negative (set it to 1 for numeric stability)
-  if (t_target < 1) {
-    t_target = 1;
+  if (t_target_ < 1) {
+    t_target_ = 1;
   }
 }

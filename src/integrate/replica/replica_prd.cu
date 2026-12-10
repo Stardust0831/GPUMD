@@ -207,6 +207,86 @@ static __global__ void gpu_maximum_displacement_squared(
     maximum_squared[0] = maximum[0];
 }
 
+class Replica_State
+{
+public:
+  Replica_State(int device_id, int number_of_atoms, bool store_velocity);
+  ~Replica_State();
+
+  Replica_State(const Replica_State&) = delete;
+  Replica_State& operator=(const Replica_State&) = delete;
+
+  void save(Replica_Slot& slot);
+  void restore(Replica_Slot& slot);
+  void copy_position_to_host(GPU_Pinned_Vector<double>& host_position, Replica_Slot& slot);
+  void copy_position_from_host(const GPU_Pinned_Vector<double>& host_position, Replica_Slot& slot);
+
+  const GPU_Vector<double>& position() const { return position_; }
+
+private:
+  int device_id_;
+  bool store_velocity_;
+  GPU_Vector<double> position_;
+  GPU_Vector<double> velocity_;
+};
+
+Replica_State::Replica_State(
+  const int device_id, const int number_of_atoms, const bool store_velocity)
+  : device_id_(device_id), store_velocity_(store_velocity)
+{
+  gpu_detail::Device_Guard guard(device_id_);
+  position_.resize(static_cast<size_t>(number_of_atoms) * 3);
+  if (store_velocity_)
+    velocity_.resize(static_cast<size_t>(number_of_atoms) * 3);
+}
+
+Replica_State::~Replica_State()
+{
+  // GPU_Vector releases its storage after this destructor body.
+  CHECK(gpuSetDevice(device_id_));
+}
+
+void Replica_State::save(Replica_Slot& slot)
+{
+  if (slot.device_id != device_id_)
+    PRINT_INPUT_ERROR("Cannot save a replica state on a different GPU.");
+  CHECK(gpuSetDevice(device_id_));
+  position_.copy_from_device_async(slot.atom.position_per_atom.data(), slot.stream.get());
+  if (store_velocity_) {
+    velocity_.copy_from_device_async(slot.atom.velocity_per_atom.data(), slot.stream.get());
+  }
+}
+
+void Replica_State::restore(Replica_Slot& slot)
+{
+  if (slot.device_id != device_id_)
+    PRINT_INPUT_ERROR("Cannot restore a replica state on a different GPU.");
+  CHECK(gpuSetDevice(device_id_));
+  position_.copy_to_device_async(slot.atom.position_per_atom.data(), slot.stream.get());
+  if (store_velocity_) {
+    velocity_.copy_to_device_async(slot.atom.velocity_per_atom.data(), slot.stream.get());
+  }
+}
+
+void Replica_State::copy_position_to_host(
+  GPU_Pinned_Vector<double>& host_position, Replica_Slot& slot)
+{
+  if (slot.device_id != device_id_ || host_position.size() != position_.size())
+    PRINT_INPUT_ERROR("Invalid host buffer for a replica position copy.");
+  CHECK(gpuSetDevice(device_id_));
+  position_.copy_to_host_async(host_position.data(), slot.stream.get());
+  slot.stream.synchronize();
+}
+
+void Replica_State::copy_position_from_host(
+  const GPU_Pinned_Vector<double>& host_position, Replica_Slot& slot)
+{
+  if (slot.device_id != device_id_ || host_position.size() != position_.size())
+    PRINT_INPUT_ERROR("Invalid host buffer for a replica position copy.");
+  CHECK(gpuSetDevice(device_id_));
+  position_.copy_from_host_async(host_position.data(), slot.stream.get());
+}
+
 struct PRD_Slot_Data {
   PRD_Slot_Data(Replica_Slot& slot, const int quench_steps, const double force_tolerance)
     : device_id(slot.device_id),

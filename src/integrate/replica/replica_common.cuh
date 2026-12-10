@@ -23,16 +23,13 @@
 #include "model/group.cuh"
 #include "utilities/error.cuh"
 #include "utilities/gpu_pinned_vector.cuh"
-#include <condition_variable>
 #include <cstdio>
 #include <fstream>
 #include <functional>
 #include <istream>
 #include <memory>
-#include <mutex>
 #include <sstream>
 #include <string>
-#include <thread>
 #include <vector>
 
 class RunInput;
@@ -40,7 +37,6 @@ class RunInput;
 namespace replica
 {
 
-class Replica_Batch;
 class SCR_Barostat;
 
 struct Replica_Slot {
@@ -192,56 +188,12 @@ std::string read_restart_line(std::istream& input, const char* mode, const char*
 void read_restart_bdp_states(
   std::istream& input, const char* mode, int replicas, std::vector<std::string>& states);
 
-class Replica_State
-{
-public:
-  Replica_State(int device_id, int number_of_atoms, bool store_velocity);
-  ~Replica_State();
-
-  Replica_State(const Replica_State&) = delete;
-  Replica_State& operator=(const Replica_State&) = delete;
-
-  void save(Replica_Slot& slot);
-  void restore(Replica_Slot& slot);
-  void copy_position_to_host(GPU_Pinned_Vector<double>& host_position, Replica_Slot& slot);
-  void copy_position_from_host(const GPU_Pinned_Vector<double>& host_position, Replica_Slot& slot);
-
-  const GPU_Vector<double>& position() const { return position_; }
-  GPU_Vector<double>& position() { return position_; }
-
-private:
-  int device_id_;
-  bool store_velocity_;
-  GPU_Vector<double> position_;
-  GPU_Vector<double> velocity_;
-};
-
-struct Device_Context {
-  explicit Device_Context(int device_id);
-  ~Device_Context();
-
-  Device_Context(const Device_Context&) = delete;
-  Device_Context& operator=(const Device_Context&) = delete;
-
-  int device_id;
-  Replica_Force force;
-  std::unique_ptr<Replica_Batch> batch; // set when batched integration is enabled
-  std::vector<std::unique_ptr<Replica_Slot>> slots;
-  std::thread worker;
-  std::mutex mutex;
-  std::condition_variable condition;
-  std::vector<unsigned char> active_slots;
-  bool ready = false;
-  bool finished = false;
-  bool stop = false;
-  int steps = 0;
-};
-
 class Replica_Runtime
 {
-public:
+  struct Device_Context;
   using Slot_Initializer = std::function<void(Replica_Slot&)>;
 
+public:
   Replica_Runtime(
     const std::vector<std::vector<std::string>>& potential_commands,
     const RunInput& run_input,
@@ -266,7 +218,6 @@ public:
   void compute_forces_selected(const std::vector<int>& replica_ids);
   Replica_Force& force(Replica_Slot& slot);
 
-  std::vector<Replica_Slot*>& slots() { return replica_slots_; }
   const std::vector<Replica_Slot*>& slots() const { return replica_slots_; }
 
 private:

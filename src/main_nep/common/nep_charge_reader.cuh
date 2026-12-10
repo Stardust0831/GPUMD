@@ -30,10 +30,11 @@ public:
       charge_data_(charge_data)
   {
   }
+
+private:
   void prepare_dataset(Dataset& dataset) override;
   const char* energy_difference_conflict(const Structure& a, const Structure& b) const override;
 
-private:
   NEP_Charge_Parameters& charge_parameters_;
   NEP_Batch_Data<NEP_Charge_Dataset>& charge_data_;
   std::vector<NEP_Charge_Labels> labels_;

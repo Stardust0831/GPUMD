@@ -170,7 +170,7 @@ NEP_Replica_Model::NEP_Replica_Model(const char* file_potential, const bool verb
   if (verbose)
     printf("    ANN = %d-%d-1.\n", annmb_.dim, annmb_.num_neurons1);
 
-  rc = paramb_.rc_radial_max;
+  rc_ = paramb_.rc_radial_max;
   paramb_.num_types_sq = paramb_.num_types * paramb_.num_types;
   paramb_.num_c_radial =
     paramb_.num_types_sq * (paramb_.n_max_radial + 1) * (paramb_.basis_size_radial + 1);

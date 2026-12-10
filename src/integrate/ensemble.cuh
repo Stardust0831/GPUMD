@@ -80,7 +80,6 @@ inline bool is_pimd(const EnsembleType type)
 class Ensemble
 {
 public:
-  Ensemble(void);
   virtual ~Ensemble(void);
 
   virtual void compute1(
@@ -139,19 +138,31 @@ public:
     const int number_of_atoms, const std::vector<Group>& group) const;
 
   EnsembleType type = EnsembleType::UNKNOWN;
-  int source;
-  int sink;
+
+protected:
+  int source_;
+  int sink_;
+
+public:
   int fixed_group = -1; // ID of the group in which the atoms will be fixed
   int move_group = -1;  // ID of the group in which the atoms will move with a constant velocity
   int fixed_grouping_method = 0;
   int move_grouping_method = 0;
   double move_velocity[3];
   double temperature; // target temperature at a specific time
-  double delta_temperature;
-  double target_pressure[6];
-  int num_target_pressure_components;
+
+protected:
+  double delta_temperature_;
+  double target_pressure_components_[6];
+  int num_target_pressure_components_;
+
+public:
   double temperature_coupling;
-  double pressure_coupling[6];
+
+protected:
+  double pressure_coupling_[6];
+
+public:
   int deform_x = 0;
   int deform_y = 0;
   int deform_z = 0;
@@ -164,6 +175,8 @@ public:
   std::vector<double> energy_transferred_n; // energy transferred from system to multiple heat baths
 
 protected:
+  Ensemble(void);
+
   // Reusable workspaces for local heat baths. The kinetic-energy arrays
   // contain twice the physical kinetic energy.
   std::vector<double> group_kinetic_energy_cpu_;
@@ -171,7 +184,6 @@ protected:
   GPU_Vector<double> group_com_velocity_y_;
   GPU_Vector<double> group_com_velocity_z_;
   GPU_Vector<double> group_kinetic_energy_;
-  Thermo thermo_;
 
   void initialize_group_kinetic_energy_workspace(const int number_of_groups);
   void initialize_group_com_velocity_workspace(const int number_of_groups);
@@ -220,4 +232,7 @@ protected:
     const double* ke,
     const std::vector<Group>& group,
     GPU_Vector<double>& velocity_per_atom);
+
+private:
+  Thermo thermo_;
 };

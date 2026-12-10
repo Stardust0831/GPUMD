@@ -23,12 +23,6 @@ class Group;
 class SDC : public Action
 {
 public:
-  bool compute_ = false;
-  int sample_interval_ = 1;
-  int num_correlation_steps_ = 100;
-  int grouping_method_ = -1;
-  int group_id_ = -1;
-
   SDC(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
 
   void pre_run(
@@ -58,9 +52,15 @@ public:
     Atom& atom,
     Box& box) override;
 
+private:
   void parse(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
 
-private:
+  bool compute_ = false;
+  int sample_interval_ = 1;
+  int num_correlation_steps_ = 100;
+  int grouping_method_ = -1;
+  int group_id_ = -1;
+
   int num_atoms_;
   int num_time_origins_;
   double dt_in_natural_units_;

@@ -48,7 +48,11 @@ public:
   Minimizer_FIRE_Replica(
     const int number_of_atoms, const int number_of_steps, const double force_tolerance);
 
-  // Not used: a replica is quenched with the replica force evaluation below.
+  Result
+  compute(Replica_Force& force, Box& box, Atom& atom, const gpuStream_t stream, const bool verbose);
+
+private:
+  // A replica quench uses the public Replica_Force overload.
   void compute(
     Force& force,
     Box& box,
@@ -56,10 +60,6 @@ public:
     GPU_Vector<double>& position_per_atom,
     std::vector<Group>& group) override;
 
-  Result
-  compute(Replica_Force& force, Box& box, Atom& atom, const gpuStream_t stream, const bool verbose);
-
-private:
   const double f_inc_ = 1.1;
   const double f_dec_ = 0.5;
   const double alpha_start_ = 0.25;

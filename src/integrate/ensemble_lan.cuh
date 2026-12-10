@@ -26,7 +26,6 @@
 class Ensemble_LAN : public Ensemble
 {
 public:
-  Ensemble_LAN();
   Ensemble_LAN(const std::vector<std::string>& tokens, const std::vector<Group>& group);
 
   double get_temperature1() const;
@@ -57,12 +56,24 @@ public:
     Force& force) override;
 
 protected:
+  Ensemble_LAN();
+
+private:
   int N_source_, N_sink_, offset_source_, offset_sink_;
   bool use_region_ = false;
   double source_region_[6];
   double sink_region_[6];
-  double c1_, c2_, c2_source_, c2_sink_;
+
+protected:
+  double c1_, c2_;
+
+private:
+  double c2_source_, c2_sink_;
+
+protected:
   GPU_Vector<gpurandState> curand_states_;
+
+private:
   GPU_Vector<gpurandState> curand_states_source_;
   GPU_Vector<gpurandState> curand_states_sink_;
 
@@ -80,7 +91,6 @@ protected:
     const GPU_Vector<double>& mass,
     GPU_Vector<double>& velocity_per_atom);
 
-private:
   enum class RunMode { NONE, NVT, HEAT_GROUP, HEAT_REGION };
 
   void parse(const std::vector<std::string>& tokens, const std::vector<Group>& group);

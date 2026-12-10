@@ -22,7 +22,6 @@ class Potential
 {
 public:
   double rc;
-  Potential(void);
   virtual ~Potential(void);
 
   virtual void compute(
@@ -63,6 +62,8 @@ public:
   }
 
 protected:
+  Potential(void);
+
   void find_properties_many_body(
     const int number_of_atoms,
     Box& box,

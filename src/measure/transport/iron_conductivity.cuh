@@ -24,10 +24,6 @@ class Atom;
 class IC : public Action
 {
 public:
-  bool compute_ = false;
-  int sample_interval_ = 1;
-  int num_correlation_steps_ = 100;
-
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -56,9 +52,14 @@ public:
     Box& box) override;
 
   IC(const std::vector<std::string>& tokens, Atom& atom);
-  void parse(const std::vector<std::string>& tokens);
 
 private:
+  void parse(const std::vector<std::string>& tokens);
+
+  bool compute_ = false;
+  int sample_interval_ = 1;
+  int num_correlation_steps_ = 100;
+
   int num_atoms_;
   int num_time_origins_;
   double dt_in_natural_units_;

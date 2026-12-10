@@ -55,6 +55,7 @@ protected:
   std::mt19937 rng_;
   void initialize_rng();
 
+private:
   void integrate_nvt_bdp_2(
     const double time_step,
     const double volume,
@@ -75,7 +76,6 @@ protected:
     GPU_Vector<double>& position_per_atom,
     GPU_Vector<double>& velocity_per_atom);
 
-private:
   void parse(const std::vector<std::string>& tokens, const std::vector<Group>& group);
   void parse_heat_groups(const std::vector<std::string>& tokens, const std::vector<Group>& group);
 

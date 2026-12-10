@@ -44,74 +44,74 @@ void HNEMDEC::pre_run(
   Box& box,
   Force& force)
 {
-  if (compute == -1)
+  if (compute_ == -1)
     return;
 
-  number_of_types = atom.type_symbols.size();
-  if (compute > number_of_types) {
+  number_of_types_ = atom.type_symbols.size();
+  if (compute_ > number_of_types_) {
     PRINT_INPUT_ERROR("compute for HNEMDEC should be an integer between 0 and number_of_types.\n");
   }
 
-  heat_all.resize(NUM_OF_HEAT_COMPONENTS * output_interval);
+  heat_all_.resize(NUM_OF_HEAT_COMPONENTS * output_interval_);
   atom.heat_per_atom.resize(atom.number_of_atoms * 5);
 
-  NUM_OF_DIFFUSION_COMPONENTS = 3 * number_of_types;
+  NUM_OF_DIFFUSION_COMPONENTS_ = 3 * number_of_types_;
   const int N = atom.number_of_atoms;
-  diffusion_all.resize(NUM_OF_DIFFUSION_COMPONENTS * output_interval);
-  cpu_mass_type.assign(number_of_types, 0.0);
-  mass_type.resize(number_of_types);
+  diffusion_all_.resize(NUM_OF_DIFFUSION_COMPONENTS_ * output_interval_);
+  cpu_mass_type_.assign(number_of_types_, 0.0);
+  mass_type_.resize(number_of_types_);
 
   double total_mass = 0.0;
   int find_mass_type = 0;
   for (int i = 0; i < N; i++) {
-    if (cpu_mass_type[atom.cpu_type[i]] != atom.cpu_mass[i]) {
-      cpu_mass_type[atom.cpu_type[i]] = atom.cpu_mass[i];
+    if (cpu_mass_type_[atom.cpu_type[i]] != atom.cpu_mass[i]) {
+      cpu_mass_type_[atom.cpu_type[i]] = atom.cpu_mass[i];
       find_mass_type += 1;
     }
     total_mass += atom.cpu_mass[i];
   }
-  if (find_mass_type != number_of_types) {
+  if (find_mass_type != number_of_types_) {
     PRINT_INPUT_ERROR("mass type and element type do not match.\n");
   }
-  mass_type.copy_from_host(cpu_mass_type.data());
+  mass_type_.copy_from_host(cpu_mass_type_.data());
 
-  if (compute == 0) {
-    std::vector<double> cpu_coefficient(number_of_types * 2);
-    coefficient_.resize(number_of_types * 2);
+  if (compute_ == 0) {
+    std::vector<double> cpu_coefficient(number_of_types_ * 2);
+    coefficient_.resize(number_of_types_ * 2);
     tensor_per_atom_.resize(static_cast<size_t>(N) * 9);
     tensor_sum_.resize(9);
 
     const double temperature = integrate.get_temperature1();
-    for (int i = 0; i < number_of_types; i++) {
-      double c_hv = (total_mass - N * cpu_mass_type[i]) / total_mass;
+    for (int i = 0; i < number_of_types_; i++) {
+      double c_hv = (total_mass - N * cpu_mass_type_[i]) / total_mass;
       cpu_coefficient[i * 2] = (c_hv - 1) / N;
       cpu_coefficient[i * 2 + 1] = K_B * temperature * c_hv;
     }
     coefficient_.copy_from_host(cpu_coefficient.data());
-    FACTOR = 1.0;
+    FACTOR_ = 1.0;
   } else {
-    const int element_index = compute - 1;
-    std::vector<double> cpu_coefficient(number_of_types, 0.0);
+    const int element_index = compute_ - 1;
+    std::vector<double> cpu_coefficient(number_of_types_, 0.0);
     cpu_coefficient[element_index] = double(N) / atom.cpu_type_size[element_index];
 
     double partial_mass = 0.0;
-    for (int i = 0; i < number_of_types; i++) {
+    for (int i = 0; i < number_of_types_; i++) {
       if (i != element_index) {
-        partial_mass += cpu_mass_type[i] * atom.cpu_type_size[i];
+        partial_mass += cpu_mass_type_[i] * atom.cpu_type_size[i];
       }
     }
-    for (int i = 0; i < number_of_types; i++) {
+    for (int i = 0; i < number_of_types_; i++) {
       if (i != element_index) {
-        cpu_coefficient[i] = -1.0 * N * cpu_mass_type[i] / partial_mass;
+        cpu_coefficient[i] = -1.0 * N * cpu_mass_type_[i] / partial_mass;
       }
     }
 
-    coefficient_.resize(number_of_types);
+    coefficient_.resize(number_of_types_);
     coefficient_.copy_from_host(cpu_coefficient.data());
 
-    FACTOR = N * (1.0 / partial_mass +
-                  1.0 / (atom.cpu_type_size[element_index] * cpu_mass_type[element_index]));
-    FACTOR = 1.0 / FACTOR;
+    FACTOR_ = N * (1.0 / partial_mass +
+                   1.0 / (atom.cpu_type_size[element_index] * cpu_mass_type_[element_index]));
+    FACTOR_ = 1.0 / FACTOR_;
   }
 }
 
@@ -321,12 +321,12 @@ void HNEMDEC::post_force(
   Box& box,
   Force& force)
 {
-  if (compute == -1)
+  if (compute_ == -1)
     return;
 
   const int N = atom.number_of_atoms;
 
-  if (compute == 0) {
+  if (compute_ == 0) {
     gpu_find_per_atom_tensor<<<(N - 1) / 128 + 1, 128>>>(
       N,
       atom.mass.data(),
@@ -353,9 +353,9 @@ void HNEMDEC::post_force(
       N,
       coefficient_.data(),
       atom.type.data(),
-      fe_x,
-      fe_y,
-      fe_z,
+      fe_x_,
+      fe_y_,
+      fe_z_,
       tensor_per_atom_.data() + 0 * N,
       tensor_per_atom_.data() + 3 * N,
       tensor_per_atom_.data() + 4 * N,
@@ -375,9 +375,9 @@ void HNEMDEC::post_force(
       N,
       coefficient_.data(),
       atom.type.data(),
-      fe_x,
-      fe_y,
-      fe_z,
+      fe_x_,
+      fe_y_,
+      fe_z_,
       atom.force_per_atom.data(),
       atom.force_per_atom.data() + N,
       atom.force_per_atom.data() + 2 * N);
@@ -395,10 +395,10 @@ void HNEMDEC::end_of_step(
   GPU_Vector<double>& thermo,
   Force& force)
 {
-  if (compute == -1)
+  if (compute_ == -1)
     return;
-  const int output_flag = ((step + 1) % output_interval == 0);
-  const int sample_step = step % output_interval;
+  const int output_flag = ((step + 1) % output_interval_ == 0);
+  const int sample_step = step % output_interval_;
 
   const int N = atom.number_of_atoms;
 
@@ -409,37 +409,37 @@ void HNEMDEC::end_of_step(
     atom.velocity_per_atom,
     atom.heat_per_atom);
 
-  gpu_sum_heat_and_diffusion<<<NUM_OF_HEAT_COMPONENTS + NUM_OF_DIFFUSION_COMPONENTS, 1024>>>(
+  gpu_sum_heat_and_diffusion<<<NUM_OF_HEAT_COMPONENTS + NUM_OF_DIFFUSION_COMPONENTS_, 1024>>>(
     N,
     sample_step,
     atom.type.data(),
-    mass_type.data(),
+    mass_type_.data(),
     atom.velocity_per_atom.data(),
     atom.heat_per_atom.data(),
-    heat_all.data(),
-    diffusion_all.data());
+    heat_all_.data(),
+    diffusion_all_.data());
   GPU_CHECK_KERNEL
 
   if (output_flag) {
-    const int heat_num = NUM_OF_HEAT_COMPONENTS * output_interval;
-    const int diffusion_num = NUM_OF_DIFFUSION_COMPONENTS * output_interval;
+    const int heat_num = NUM_OF_HEAT_COMPONENTS * output_interval_;
+    const int diffusion_num = NUM_OF_DIFFUSION_COMPONENTS_ * output_interval_;
     std::vector<double> heat_cpu(heat_num);
-    heat_all.copy_to_host(heat_cpu.data());
+    heat_all_.copy_to_host(heat_cpu.data());
     std::vector<double> diffusion_cpu(diffusion_num);
-    diffusion_all.copy_to_host(diffusion_cpu.data());
+    diffusion_all_.copy_to_host(diffusion_cpu.data());
     double onsager1[NUM_OF_HEAT_COMPONENTS];
-    std::vector<double> onsager2(NUM_OF_DIFFUSION_COMPONENTS);
+    std::vector<double> onsager2(NUM_OF_DIFFUSION_COMPONENTS_);
     for (int n = 0; n < NUM_OF_HEAT_COMPONENTS; n++) {
       onsager1[n] = 0.0;
     }
 
-    for (int m = 0; m < output_interval; m++) {
+    for (int m = 0; m < output_interval_; m++) {
       for (int n = 0; n < NUM_OF_HEAT_COMPONENTS; n++) {
         onsager1[n] += heat_cpu[m * NUM_OF_HEAT_COMPONENTS + n];
-        onsager2[n] += diffusion_cpu[m * NUM_OF_DIFFUSION_COMPONENTS + n];
+        onsager2[n] += diffusion_cpu[m * NUM_OF_DIFFUSION_COMPONENTS_ + n];
       }
-      for (int n = NUM_OF_HEAT_COMPONENTS; n < NUM_OF_DIFFUSION_COMPONENTS; n++) {
-        onsager2[n] += diffusion_cpu[m * NUM_OF_DIFFUSION_COMPONENTS + n];
+      for (int n = NUM_OF_HEAT_COMPONENTS; n < NUM_OF_DIFFUSION_COMPONENTS_; n++) {
+        onsager2[n] += diffusion_cpu[m * NUM_OF_DIFFUSION_COMPONENTS_ + n];
       }
     }
 
@@ -447,16 +447,16 @@ void HNEMDEC::end_of_step(
     const double volume = box.get_volume();
     double factor1 = 0;
     double factor2 = 0;
-    if (compute == 0) {
-      factor1 = KAPPA_UNIT_CONVERSION / output_interval;
-      factor1 /= (volume * temperature * fe);
+    if (compute_ == 0) {
+      factor1 = KAPPA_UNIT_CONVERSION / output_interval_;
+      factor1 /= (volume * temperature * fe_);
       factor2 = 1631.0961499964144; // from natural to 10e-6 kg/smK
-      factor2 *= FACTOR / (output_interval * volume * temperature * fe);
-    } else if (compute > 0) {
+      factor2 *= FACTOR_ / (output_interval_ * volume * temperature * fe_);
+    } else if (compute_ > 0) {
       factor1 = 1631.0961499964144; // from natural to 10e-6 kg/smK
-      factor1 *= FACTOR / (output_interval * volume * temperature * fe);
+      factor1 *= FACTOR_ / (output_interval_ * volume * temperature * fe_);
       factor2 = 16.905134572911963; // from natural to 10e-12 kgs/m^3k
-      factor2 *= FACTOR / (output_interval * volume * temperature * fe);
+      factor2 *= FACTOR_ / (output_interval_ * volume * temperature * fe_);
     }
 
     FILE* fid = fopen("onsager.out", "a");
@@ -464,7 +464,7 @@ void HNEMDEC::end_of_step(
       // [Lqq/T^2](W/mK) for compute==1,  [Lq1/T^2](kg/smK) for compute==2
       fprintf(fid, "%25.15f", onsager1[n] * factor1);
     }
-    for (int n = 0; n < NUM_OF_DIFFUSION_COMPONENTS; n++) {
+    for (int n = 0; n < NUM_OF_DIFFUSION_COMPONENTS_; n++) {
       // [L1q/T^2](kg/smK) for compute==1,  [L11/T^2](kgs/m^3k) for compute==2
       fprintf(fid, "%25.15f", onsager2[n] * factor2);
     }
@@ -477,7 +477,7 @@ void HNEMDEC::end_of_step(
 void HNEMDEC::post_run(
   const int number_of_steps, const double time_step, Integrate& integrate, Atom& atom, Box& box)
 {
-  compute = -1;
+  compute_ = -1;
 }
 
 HNEMDEC::HNEMDEC(const std::vector<std::string>& tokens)
@@ -496,50 +496,50 @@ void HNEMDEC::parse(const std::vector<std::string>& tokens)
     PRINT_INPUT_ERROR("compute_hnemdec should have 5 parameters.\n");
   }
 
-  if (!is_valid_int(tokens[1], &compute)) {
+  if (!is_valid_int(tokens[1], &compute_)) {
     PRINT_INPUT_ERROR("compute for HNEMDEC should be an integer number.\n");
   }
 
-  if (compute < 0) {
+  if (compute_ < 0) {
     PRINT_INPUT_ERROR("compute for HNEMDEC should be an integer between 0 and number_of_types.\n");
   }
 
-  if (!is_valid_int(tokens[2], &output_interval)) {
+  if (!is_valid_int(tokens[2], &output_interval_)) {
     PRINT_INPUT_ERROR("output_interval for HNEMDEC should be an integer number.\n");
   }
 
-  if (output_interval < 1) {
+  if (output_interval_ < 1) {
     PRINT_INPUT_ERROR("output_interval for HNEMDEC should be larger than 0.\n");
   }
-  if (!is_valid_real(tokens[3], &fe_x)) {
+  if (!is_valid_real(tokens[3], &fe_x_)) {
     PRINT_INPUT_ERROR("fe_x for HNEMDEC should be a real number.\n");
   }
 
-  if (!is_valid_real(tokens[4], &fe_y)) {
+  if (!is_valid_real(tokens[4], &fe_y_)) {
     PRINT_INPUT_ERROR("fe_y for HNEMDEC should be a real number.\n");
   }
 
-  if (!is_valid_real(tokens[5], &fe_z)) {
+  if (!is_valid_real(tokens[5], &fe_z_)) {
     PRINT_INPUT_ERROR("fe_z for HNEMDEC should be a real number.\n");
   }
 
-  if (compute == 0) {
+  if (compute_ == 0) {
     printf("Using the HNEMD EC heat flow method.\n");
-    printf("    output_interval = %d\n", output_interval);
-    printf("    fe_x = %g /A\n", fe_x);
-    printf("    fe_y = %g /A\n", fe_y);
-    printf("    fe_z = %g /A\n", fe_z);
-  } else if (compute > 0) {
+    printf("    output_interval = %d\n", output_interval_);
+    printf("    fe_x = %g /A\n", fe_x_);
+    printf("    fe_y = %g /A\n", fe_y_);
+    printf("    fe_z = %g /A\n", fe_z_);
+  } else if (compute_ > 0) {
     printf("Using the HNEMD EC color conductivity method.\n");
-    printf("    output_interval = %d\n", output_interval);
-    printf("    fe_x = %g /(eV/A)\n", fe_x);
-    printf("    fe_y = %g /(eV/A)\n", fe_y);
-    printf("    fe_z = %g /(eV/A)\n", fe_z);
+    printf("    output_interval = %d\n", output_interval_);
+    printf("    fe_x = %g /(eV/A)\n", fe_x_);
+    printf("    fe_y = %g /(eV/A)\n", fe_y_);
+    printf("    fe_z = %g /(eV/A)\n", fe_z_);
   }
 
   // magnitude of the vector
-  fe = fe_x * fe_x;
-  fe += fe_y * fe_y;
-  fe += fe_z * fe_z;
-  fe = sqrt(fe);
+  fe_ = fe_x_ * fe_x_;
+  fe_ += fe_y_ * fe_y_;
+  fe_ += fe_z_ * fe_z_;
+  fe_ = sqrt(fe_);
 }

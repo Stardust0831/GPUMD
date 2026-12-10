@@ -17,7 +17,7 @@
 #include "measure/action.cuh"
 #include "measure/parse_utilities.cuh"
 #include "utilities/gpu_vector.cuh"
-#include "xyz_frame_splitter.cuh"
+#include <cstdio>
 #include <string>
 #include <vector>
 class Box;
@@ -32,7 +32,6 @@ public:
     const std::vector<Group>& groups,
     Atom& atom,
     bool is_nep_charge);
-  void parse(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -61,6 +60,27 @@ public:
     Box& box) override;
 
 private:
+  // Track frame boundaries and reserve a fresh numbered filename for each chunk.
+  // Each run starts a new sequence; pre-existing chunks are never overwritten.
+  class XYZFrameSplitter
+  {
+  public:
+    void reset(const std::string& filename, int frames_per_file);
+    bool needs_new_file() const;
+    void frame_written();
+    std::string next_filename();
+
+  private:
+    std::string numbered_filename(unsigned long long index) const;
+
+    std::string filename_;
+    int frames_per_file_ = 0;
+    int frames_in_file_ = 0;
+    unsigned long long next_index_ = 1;
+  };
+
+  void parse(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
+
   bool is_nep_charge_ = false;
   int grouping_method_ = -1;
   int group_id_ = -1;

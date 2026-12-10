@@ -242,9 +242,9 @@ NEP_Charge::Compiled_Kernel::Compiled_Kernel(const NEP_Compile_Config& config) :
   if (!library.is_valid()) {
     return;
   }
-  valid = common.load(library);
-  valid &= bec.load(library);
-  valid &= ann_charge_.load(library, "ann_charge_jit");
+  valid_ = common.load(library);
+  valid_ &= bec.load(library);
+  valid_ &= ann_charge_.load(library, "ann_charge_jit");
 }
 
 void NEP_Charge::Compiled_Kernel::launch_ann_charge(

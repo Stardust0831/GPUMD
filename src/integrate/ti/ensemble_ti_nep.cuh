@@ -51,6 +51,7 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
+private:
   void find_thermo(
     const Box& box, const std::vector<Group>& group, const Atom& atom, GPU_Vector<double>& thermo);
   double get_pe_nep2(const int number_of_atoms);
@@ -65,7 +66,6 @@ public:
   double switch_func(double t);
   double dswitch_func(double t);
 
-protected:
   FILE* output_file_ = nullptr;
   double lambda_ = 0, dlambda_ = 0;
   int t_equil_ = -1, t_switch_ = -1;
@@ -79,6 +79,5 @@ protected:
   GPU_Vector<double> virial_nep2_;
   std::vector<double> thermo_cpu_;
 
-private:
   void close_output_file(const bool print_message);
 };

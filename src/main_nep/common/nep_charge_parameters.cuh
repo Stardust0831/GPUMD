@@ -24,12 +24,10 @@ public:
   bool has_bec = false;
   int charge_mode = 0;
   int flip_charge = 0;
-  bool parse_keyword(const char** param, int num_param) override;
-
-protected:
-  void report_model_inputs() const override;
 
 private:
+  bool parse_keyword(const char** param, int num_param) override;
+  void report_model_inputs() const override;
   void parse_lambda_q(const char** param, int num_param);
   void parse_lambda_z(const char** param, int num_param);
 };

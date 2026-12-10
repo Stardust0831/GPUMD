@@ -38,7 +38,7 @@ public:
     gpuStream_t stream,
     const bool verbose);
 
-protected:
+private:
   void update_candidate_neighbors(
     const int N,
     Box& box,
@@ -46,6 +46,5 @@ protected:
     const int*& NN,
     const int*& NL) override;
 
-private:
   Replica_Neighbor neighbor_;
 };

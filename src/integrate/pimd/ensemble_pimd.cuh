@@ -39,7 +39,7 @@ public:
 
   double get_temperature2() const { return temperature2_; }
 
-  int get_num_target_pressure_components() const { return num_target_pressure_components; }
+  int get_num_target_pressure_components() const { return num_target_pressure_components_; }
 
   void compute1(
     const double time_step,
@@ -60,7 +60,7 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
-protected:
+private:
   int number_of_atoms_ = 0;
   int number_of_beads_ = 0;
   bool thermostat_internal_ = false;

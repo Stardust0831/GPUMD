@@ -26,23 +26,6 @@
 class AngularRDF : public Action
 {
 public:
-  bool compute_ = false;
-
-  double r_cut_ = 8.0;
-
-  int rdf_r_bins_ = 100;
-
-  int rdf_theta_bins_ = 100;
-
-  double r_step_;
-
-  double theta_step_; // angular step size
-
-  int num_interval_ = 100; // sampling interval step
-
-  int atom_id1_[6] = {-1, -1, -1, -1, -1, -1};
-  int atom_id2_[6] = {-1, -1, -1, -1, -1, -1};
-
   AngularRDF(const std::vector<std::string>& tokens, Box& box, const int number_of_types);
 
   void pre_run(
@@ -72,9 +55,26 @@ public:
     Atom& atom,
     Box& box) override;
 
+private:
   void parse(const std::vector<std::string>& tokens, Box& box, const int number_of_types);
 
-private:
+  bool compute_ = false;
+
+  double r_cut_ = 8.0;
+
+  int rdf_r_bins_ = 100;
+
+  int rdf_theta_bins_ = 100;
+
+  double r_step_;
+
+  double theta_step_; // angular step size
+
+  int num_interval_ = 100; // sampling interval step
+
+  int atom_id1_[6] = {-1, -1, -1, -1, -1, -1};
+  int atom_id2_[6] = {-1, -1, -1, -1, -1, -1};
+
   int num_atoms_;
   int rdf_atom_count_ = 1;
   int rdf_N_;

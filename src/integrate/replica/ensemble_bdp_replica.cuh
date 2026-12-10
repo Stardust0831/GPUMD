@@ -41,9 +41,6 @@ public:
 
   int removed_degrees_of_freedom = 0;
 
-  // 3 N minus the removed degrees of freedom.
-  int get_degrees_of_freedom(const int number_of_atoms) const;
-
   void compute1(const double time_step, Atom& atom, const gpuStream_t stream);
 
   void compute2(
@@ -67,5 +64,8 @@ public:
   bool import_rng_state(const std::string& state);
 
 private:
+  // 3 N minus the removed degrees of freedom.
+  int get_degrees_of_freedom(const int number_of_atoms) const;
+
   SVR_Gaussian_Cache gaussian_cache_;
 };

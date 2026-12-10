@@ -227,10 +227,10 @@ Ensemble_Heat_Hybrid::Ensemble_Heat_Hybrid(
     ++idx;
   }
 
-  if (idx >= num_param || !is_valid_real(tokens[idx], &delta_temperature)) {
+  if (idx >= num_param || !is_valid_real(tokens[idx], &delta_temperature_)) {
     PRINT_INPUT_ERROR("Temperature difference should be a number.");
   }
-  if (delta_temperature >= temperature || delta_temperature <= -temperature) {
+  if (delta_temperature_ >= temperature || delta_temperature_ <= -temperature) {
     PRINT_INPUT_ERROR("|Temperature difference| is too large.");
   }
   ++idx;
@@ -274,13 +274,14 @@ Ensemble_Heat_Hybrid::Ensemble_Heat_Hybrid(
       target_temperature(n));
   }
   printf("    Average temperature: %g K\n", temperature);
-  printf("    Delta T: %g K\n", delta_temperature);
-  printf("    Hot thermostat (T = %g K) is group %d\n", temperature + delta_temperature, label_[0]);
+  printf("    Delta T: %g K\n", delta_temperature_);
+  printf(
+    "    Hot thermostat (T = %g K) is group %d\n", temperature + delta_temperature_, label_[0]);
   for (int n = 1; n < num_thermostats_; ++n) {
     printf(
       "    Cold thermostat %d (T = %g K) is group %d\n",
       n,
-      temperature - delta_temperature,
+      temperature - delta_temperature_,
       label_[n]);
   }
 }
@@ -344,7 +345,7 @@ void Ensemble_Heat_Hybrid::initialize_run(
 
 double Ensemble_Heat_Hybrid::target_temperature(int index) const
 {
-  return temperature + ((index == 0) ? delta_temperature : -delta_temperature);
+  return temperature + ((index == 0) ? delta_temperature_ : -delta_temperature_);
 }
 
 double* Ensemble_Heat_Hybrid::get_nhc_pos(int index)

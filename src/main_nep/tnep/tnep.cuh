@@ -24,25 +24,16 @@
 #include "utilities/gpu_vector.cuh"
 #include <memory>
 
-struct TNEP_Data {
-  GPU_Vector<float> descriptors; // descriptors
-  GPU_Vector<float> Fp;          // gradient of descriptors
-  GPU_Vector<float> sum_fxyz;
-  GPU_Vector<float> parameters; // parameters to be optimized
-};
-
 class TNEP_Parameters : public NEP_Parameters
 {
 public:
   int model_type = 1;
   int atomic_v = 0;
-  bool is_atomic_v_set = false;
-  bool parse_keyword(const char** param, int num_param) override;
-
-protected:
-  void report_model_inputs() const override;
 
 private:
+  bool is_atomic_v_set_ = false;
+  bool parse_keyword(const char** param, int num_param) override;
+  void report_model_inputs() const override;
   void parse_atomic_v(const char** param, int num_param);
 };
 
@@ -102,6 +93,13 @@ public:
     const char* filename, const std::vector<float>& mu, const std::vector<float>& sigma) override;
 
 private:
+  struct TNEP_Data {
+    GPU_Vector<float> descriptors; // descriptors
+    GPU_Vector<float> Fp;          // gradient of descriptors
+    GPU_Vector<float> sum_fxyz;
+    GPU_Vector<float> parameters; // parameters to be optimized
+  };
+
   void configure(TNEP_Parameters& para);
   void initialize(TNEP_Parameters& para, int N, int deviceCount);
   void find_force(
@@ -123,15 +121,8 @@ private:
   struct Compiled_Kernel {
     NEP_Compile library;
     NEP_Compiled_Kernels common;
-    using AnnNepFunction =
-      void (*)(int, const int*, const float*, const float*, const float*, double*, float*);
-    using AnnTnepPolFunction =
-      void (*)(int, const int*, const float*, const float*, const float*, float*, float*);
-    NEP_Compiled_Function<AnnNepFunction> ann_nep_;
-    NEP_Compiled_Function<AnnTnepPolFunction> ann_tnep_pol_;
-    bool valid = false;
     explicit Compiled_Kernel(const NEP_Compile_Config& config);
-    bool is_valid() const { return valid; }
+    bool is_valid() const { return valid_; }
     void launch_ann(
       int N,
       const int* type,
@@ -181,6 +172,15 @@ private:
       float* fy,
       float* fz,
       float* virial);
+
+  private:
+    using AnnNepFunction =
+      void (*)(int, const int*, const float*, const float*, const float*, double*, float*);
+    using AnnTnepPolFunction =
+      void (*)(int, const int*, const float*, const float*, const float*, float*, float*);
+    NEP_Compiled_Function<AnnNepFunction> ann_nep_;
+    NEP_Compiled_Function<AnnTnepPolFunction> ann_tnep_pol_;
+    bool valid_ = false;
   };
   std::unique_ptr<Compiled_Kernel> compiled_kernel_;
   void initialize_model(const TNEP_Parameters& para);

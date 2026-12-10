@@ -35,8 +35,6 @@ void write_thermo_row(
 class Dump_Thermo : public Action
 {
 public:
-  void parse(const std::vector<std::string>& tokens);
-
   Dump_Thermo(const std::vector<std::string>& tokens);
 
   void pre_run(
@@ -67,6 +65,8 @@ public:
     Box& box) override;
 
 private:
+  void parse(const std::vector<std::string>& tokens);
+
   int dump_interval_ = 1;
   FILE* fid_;
   char filename_[200];

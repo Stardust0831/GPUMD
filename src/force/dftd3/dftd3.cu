@@ -967,108 +967,108 @@ void DFTD3::compute_small_box(
   GPU_Vector<double>& virial_per_atom)
 {
   const int size_x12 = N * MN;
-  if (NN_radial.size() == 0) {
-    cn_w.resize(N * max_cn);
-    cn_dw.resize(N * max_cn);
-    dc6_sum.resize(N);
-    dc8_sum.resize(N);
+  if (NN_radial_.size() == 0) {
+    cn_w_.resize(N * max_cn);
+    cn_dw_.resize(N * max_cn);
+    dc6_sum_.resize(N);
+    dc8_sum_.resize(N);
 
-    NN_radial.resize(N);
-    NL_radial.resize(size_x12);
-    NN_angular.resize(N);
-    NL_angular.resize(size_x12);
-    r12.resize(size_x12 * 6);
+    NN_radial_.resize(N);
+    NL_radial_.resize(size_x12);
+    NN_angular_.resize(N);
+    NL_angular_.resize(size_x12);
+    r12_.resize(size_x12 * 6);
   }
 
   find_neighbor_list_small_box<<<(N - 1) / 64 + 1, 64>>>(
-    rc_radial * rc_radial,
-    rc_angular * rc_angular,
+    rc_radial_ * rc_radial_,
+    rc_angular_ * rc_angular_,
     N,
     box,
-    ebox,
+    ebox_,
     position_per_atom.data(),
     position_per_atom.data() + N,
     position_per_atom.data() + N * 2,
-    NN_radial.data(),
-    NL_radial.data(),
-    NN_angular.data(),
-    NL_angular.data(),
-    r12.data(),
-    r12.data() + size_x12,
-    r12.data() + size_x12 * 2,
-    r12.data() + size_x12 * 3,
-    r12.data() + size_x12 * 4,
-    r12.data() + size_x12 * 5,
+    NN_radial_.data(),
+    NL_radial_.data(),
+    NN_angular_.data(),
+    NL_angular_.data(),
+    r12_.data(),
+    r12_.data() + size_x12,
+    r12_.data() + size_x12 * 2,
+    r12_.data() + size_x12 * 3,
+    r12_.data() + size_x12 * 4,
+    r12_.data() + size_x12 * 5,
     MN);
   GPU_CHECK_KERNEL
 
   find_dftd3_coordination_number_small_box<<<(N - 1) / 64 + 1, 64>>>(
-    dftd3_para,
+    dftd3_para_,
     N,
-    NN_angular.data(),
-    NL_angular.data(),
+    NN_angular_.data(),
+    NL_angular_.data(),
     type.data(),
-    r12.data() + size_x12 * 3,
-    r12.data() + size_x12 * 4,
-    r12.data() + size_x12 * 5,
-    cn_w.data(),
-    cn_dw.data());
+    r12_.data() + size_x12 * 3,
+    r12_.data() + size_x12 * 4,
+    r12_.data() + size_x12 * 5,
+    cn_w_.data(),
+    cn_dw_.data());
   GPU_CHECK_KERNEL
 
-  if (dftd3_para.damping == 0) {
+  if (dftd3_para_.damping == 0) {
     add_dftd3_force_small_box<false><<<(N - 1) / 64 + 1, 64>>>(
-      dftd3_para,
+      dftd3_para_,
       N,
-      NN_radial.data(),
-      NL_radial.data(),
+      NN_radial_.data(),
+      NL_radial_.data(),
       type.data(),
-      c6_ref.data(),
-      cn_w.data(),
-      cn_dw.data(),
-      r12.data(),
-      r12.data() + size_x12,
-      r12.data() + size_x12 * 2,
+      c6_ref_.data(),
+      cn_w_.data(),
+      cn_dw_.data(),
+      r12_.data(),
+      r12_.data() + size_x12,
+      r12_.data() + size_x12 * 2,
       potential_per_atom.data(),
       force_per_atom.data(),
       force_per_atom.data() + N,
       force_per_atom.data() + N * 2,
       virial_per_atom.data(),
-      dc6_sum.data(),
-      dc8_sum.data());
+      dc6_sum_.data(),
+      dc8_sum_.data());
   } else {
     add_dftd3_force_small_box<true><<<(N - 1) / 64 + 1, 64>>>(
-      dftd3_para,
+      dftd3_para_,
       N,
-      NN_radial.data(),
-      NL_radial.data(),
+      NN_radial_.data(),
+      NL_radial_.data(),
       type.data(),
-      c6_ref.data(),
-      cn_w.data(),
-      cn_dw.data(),
-      r12.data(),
-      r12.data() + size_x12,
-      r12.data() + size_x12 * 2,
+      c6_ref_.data(),
+      cn_w_.data(),
+      cn_dw_.data(),
+      r12_.data(),
+      r12_.data() + size_x12,
+      r12_.data() + size_x12 * 2,
       potential_per_atom.data(),
       force_per_atom.data(),
       force_per_atom.data() + N,
       force_per_atom.data() + N * 2,
       virial_per_atom.data(),
-      dc6_sum.data(),
-      dc8_sum.data());
+      dc6_sum_.data(),
+      dc8_sum_.data());
   }
   GPU_CHECK_KERNEL
 
   add_dftd3_force_extra_small_box<<<(N - 1) / 64 + 1, 64>>>(
-    dftd3_para,
+    dftd3_para_,
     N,
-    NN_angular.data(),
-    NL_angular.data(),
+    NN_angular_.data(),
+    NL_angular_.data(),
     type.data(),
-    dc6_sum.data(),
-    dc8_sum.data(),
-    r12.data() + size_x12 * 3,
-    r12.data() + size_x12 * 4,
-    r12.data() + size_x12 * 5,
+    dc6_sum_.data(),
+    dc8_sum_.data(),
+    r12_.data() + size_x12 * 3,
+    r12_.data() + size_x12 * 4,
+    r12_.data() + size_x12 * 5,
     force_per_atom.data(),
     force_per_atom.data() + N,
     force_per_atom.data() + N * 2,
@@ -1085,80 +1085,80 @@ void DFTD3::compute_large_box(
   GPU_Vector<double>& force_per_atom,
   GPU_Vector<double>& virial_per_atom)
 {
-  if (cell_contents_radial.size() == 0) {
-    cn_w.resize(N * max_cn);
-    cn_dw.resize(N * max_cn);
-    dc6_sum.resize(N);
-    dc8_sum.resize(N);
-    cell_count_radial.resize(N);
-    cell_count_sum_radial.resize(N);
-    cell_contents_radial.resize(N);
-    cell_count_angular.resize(N);
-    cell_count_sum_angular.resize(N);
-    cell_contents_angular.resize(N);
+  if (cell_contents_radial_.size() == 0) {
+    cn_w_.resize(N * max_cn);
+    cn_dw_.resize(N * max_cn);
+    dc6_sum_.resize(N);
+    dc8_sum_.resize(N);
+    cell_count_radial_.resize(N);
+    cell_count_sum_radial_.resize(N);
+    cell_contents_radial_.resize(N);
+    cell_count_angular_.resize(N);
+    cell_count_sum_angular_.resize(N);
+    cell_contents_angular_.resize(N);
   }
 
   int num_bins_radial[3];
   int num_bins_angular[3];
-  box.get_num_bins(0.5 * rc_radial, num_bins_radial);
-  box.get_num_bins(0.5 * rc_angular, num_bins_angular);
+  box.get_num_bins(0.5 * rc_radial_, num_bins_radial);
+  box.get_num_bins(0.5 * rc_angular_, num_bins_angular);
 
   find_cell_list(
     N,
-    0.5 * rc_radial,
+    0.5 * rc_radial_,
     num_bins_radial,
     box,
     position_per_atom,
     cell_scan_,
-    cell_count_radial,
-    cell_count_sum_radial,
-    cell_contents_radial);
+    cell_count_radial_,
+    cell_count_sum_radial_,
+    cell_contents_radial_);
   find_cell_list(
     N,
-    0.5 * rc_angular,
+    0.5 * rc_angular_,
     num_bins_angular,
     box,
     position_per_atom,
     cell_scan_,
-    cell_count_angular,
-    cell_count_sum_angular,
-    cell_contents_angular);
+    cell_count_angular_,
+    cell_count_sum_angular_,
+    cell_contents_angular_);
 
   find_dftd3_coordination_number_large_box<<<(N - 1) / 64 + 1, 64>>>(
-    dftd3_para,
-    rc_angular,
+    dftd3_para_,
+    rc_angular_,
     N,
     num_bins_angular[0],
     num_bins_angular[1],
     num_bins_angular[2],
     box,
     type.data(),
-    cell_count_angular.data(),
-    cell_count_sum_angular.data(),
-    cell_contents_angular.data(),
+    cell_count_angular_.data(),
+    cell_count_sum_angular_.data(),
+    cell_contents_angular_.data(),
     position_per_atom.data(),
     position_per_atom.data() + N,
     position_per_atom.data() + N * 2,
-    cn_w.data(),
-    cn_dw.data());
+    cn_w_.data(),
+    cn_dw_.data());
   GPU_CHECK_KERNEL
 
-  if (dftd3_para.damping == 0) {
+  if (dftd3_para_.damping == 0) {
     find_dftd3_force_large_box<false><<<(N - 1) / 64 + 1, 64>>>(
-      dftd3_para,
-      rc_radial,
+      dftd3_para_,
+      rc_radial_,
       N,
       num_bins_radial[0],
       num_bins_radial[1],
       num_bins_radial[2],
       box,
       type.data(),
-      cell_count_radial.data(),
-      cell_count_sum_radial.data(),
-      cell_contents_radial.data(),
-      c6_ref.data(),
-      cn_w.data(),
-      cn_dw.data(),
+      cell_count_radial_.data(),
+      cell_count_sum_radial_.data(),
+      cell_contents_radial_.data(),
+      c6_ref_.data(),
+      cn_w_.data(),
+      cn_dw_.data(),
       position_per_atom.data(),
       position_per_atom.data() + N,
       position_per_atom.data() + N * 2,
@@ -1167,24 +1167,24 @@ void DFTD3::compute_large_box(
       force_per_atom.data() + N,
       force_per_atom.data() + N * 2,
       virial_per_atom.data(),
-      dc6_sum.data(),
-      dc8_sum.data());
+      dc6_sum_.data(),
+      dc8_sum_.data());
   } else {
     find_dftd3_force_large_box<true><<<(N - 1) / 64 + 1, 64>>>(
-      dftd3_para,
-      rc_radial,
+      dftd3_para_,
+      rc_radial_,
       N,
       num_bins_radial[0],
       num_bins_radial[1],
       num_bins_radial[2],
       box,
       type.data(),
-      cell_count_radial.data(),
-      cell_count_sum_radial.data(),
-      cell_contents_radial.data(),
-      c6_ref.data(),
-      cn_w.data(),
-      cn_dw.data(),
+      cell_count_radial_.data(),
+      cell_count_sum_radial_.data(),
+      cell_contents_radial_.data(),
+      c6_ref_.data(),
+      cn_w_.data(),
+      cn_dw_.data(),
       position_per_atom.data(),
       position_per_atom.data() + N,
       position_per_atom.data() + N * 2,
@@ -1193,25 +1193,25 @@ void DFTD3::compute_large_box(
       force_per_atom.data() + N,
       force_per_atom.data() + N * 2,
       virial_per_atom.data(),
-      dc6_sum.data(),
-      dc8_sum.data());
+      dc6_sum_.data(),
+      dc8_sum_.data());
   }
   GPU_CHECK_KERNEL
 
   find_dftd3_force_extra_large_box<<<(N - 1) / 64 + 1, 64>>>(
-    dftd3_para,
-    rc_angular,
+    dftd3_para_,
+    rc_angular_,
     N,
     num_bins_angular[0],
     num_bins_angular[1],
     num_bins_angular[2],
     box,
     type.data(),
-    cell_count_angular.data(),
-    cell_count_sum_angular.data(),
-    cell_contents_angular.data(),
-    dc6_sum.data(),
-    dc8_sum.data(),
+    cell_count_angular_.data(),
+    cell_count_sum_angular_.data(),
+    cell_contents_angular_.data(),
+    dc6_sum_.data(),
+    dc8_sum_.data(),
     position_per_atom.data(),
     position_per_atom.data() + N,
     position_per_atom.data() + N * 2,
@@ -1231,11 +1231,11 @@ void DFTD3::compute(
   GPU_Vector<double>& force_per_atom,
   GPU_Vector<double>& virial_per_atom)
 {
-  if (dftd3_para.damping == 1 && !elements_checked_) {
+  if (dftd3_para_.damping == 1 && !elements_checked_) {
     check_elements(N, type);
   }
 
-  const bool is_small_box = get_expanded_box(rc_radial, box, ebox);
+  const bool is_small_box = get_expanded_box(rc_radial_, box, ebox_);
 
   if (is_small_box) {
     compute_small_box(
@@ -1253,7 +1253,7 @@ void DFTD3::check_elements(const int N, const GPU_Vector<int>& type)
   std::vector<bool> bad(NUM_ELEMENTS, false);
   bool any_bad = false;
   for (int i = 0; i < N; ++i) {
-    const int z_index = dftd3_para.atomic_number[h_type[i]];
+    const int z_index = dftd3_para_.atomic_number[h_type[i]];
     if (z_index >= 86) {
       bad[z_index] = true;
       any_bad = true;
@@ -1282,8 +1282,8 @@ void DFTD3::initialize(
   if (!(rc_coordination_number > 0.0f && rc_potential >= rc_coordination_number)) {
     PRINT_INPUT_ERROR("dftd3 requires 0 < coordination number cutoff <= potential cutoff.");
   }
-  rc_radial = rc_potential;
-  rc_angular = rc_coordination_number;
+  rc_radial_ = rc_potential;
+  rc_angular_ = rc_coordination_number;
 
   std::transform(functional.begin(), functional.end(), functional.begin(), [](unsigned char c) {
     return std::tolower(c);
@@ -1293,16 +1293,16 @@ void DFTD3::initialize(
     PRINT_INPUT_ERROR("dftd3 damping must be bj or zero.");
   }
   const bool zero_damping = (damping == "zero");
-  dftd3_para.damping = zero_damping ? 1 : 0;
+  dftd3_para_.damping = zero_damping ? 1 : 0;
   bool valid = false;
 
   if (zero_damping) {
     for (int k = 0; k < D3ZERO_NUM_PARAMS; ++k) {
       if (functional == D3ZERO_PARAMS[k].name) {
-        dftd3_para.s6 = D3ZERO_PARAMS[k].s6;
-        dftd3_para.sr6 = D3ZERO_PARAMS[k].sr6;
-        dftd3_para.s8 = D3ZERO_PARAMS[k].s8;
-        dftd3_para.sr8 = D3ZERO_PARAMS[k].sr8;
+        dftd3_para_.s6 = D3ZERO_PARAMS[k].s6;
+        dftd3_para_.sr6 = D3ZERO_PARAMS[k].sr6;
+        dftd3_para_.s8 = D3ZERO_PARAMS[k].s8;
+        dftd3_para_.sr8 = D3ZERO_PARAMS[k].sr8;
         valid = true;
         break;
       }
@@ -1312,60 +1312,60 @@ void DFTD3::initialize(
       PRINT_INPUT_ERROR(msg.c_str());
     }
   }
-  valid = valid || set_para(functional, "b1b95", 1.000, 0.2092, 1.4507, 5.5545, dftd3_para);
-  valid = valid || set_para(functional, "b2gpplyp", 0.560, 0.0000, 0.2597, 6.3332, dftd3_para);
-  valid = valid || set_para(functional, "b2plyp", 0.640, 0.3065, 0.9147, 5.0570, dftd3_para);
-  valid = valid || set_para(functional, "b3lyp", 1.000, 0.3981, 1.9889, 4.4211, dftd3_para);
-  valid = valid || set_para(functional, "b3pw91", 1.000, 0.4312, 2.8524, 4.4693, dftd3_para);
-  valid = valid || set_para(functional, "b97d", 1.000, 0.5545, 2.2609, 3.2297, dftd3_para);
-  valid = valid || set_para(functional, "bhlyp", 1.000, 0.2793, 1.0354, 4.9615, dftd3_para);
-  valid = valid || set_para(functional, "blyp", 1.000, 0.4298, 2.6996, 4.2359, dftd3_para);
-  valid = valid || set_para(functional, "bmk", 1.000, 0.1940, 2.0860, 5.9197, dftd3_para);
-  valid = valid || set_para(functional, "bop", 1.000, 0.4870, 3.295, 3.5043, dftd3_para);
-  valid = valid || set_para(functional, "bp86", 1.000, 0.3946, 3.2822, 4.8516, dftd3_para);
-  valid = valid || set_para(functional, "bpbe", 1.000, 0.4567, 4.0728, 4.3908, dftd3_para);
-  valid = valid || set_para(functional, "camb3lyp", 1.000, 0.3708, 2.0674, 5.4743, dftd3_para);
-  valid = valid || set_para(functional, "dsdblyp", 0.500, 0.0000, 0.2130, 6.0519, dftd3_para);
-  valid = valid || set_para(functional, "hcth120", 1.000, 0.3563, 1.0821, 4.3359, dftd3_para);
-  valid = valid || set_para(functional, "hf", 1.000, 0.3385, 0.9171, 2.883, dftd3_para);
-  valid = valid || set_para(functional, "hse-hjs", 1.000, 0.3830, 2.3100, 5.685, dftd3_para);
-  valid = valid || set_para(functional, "lc-wpbe08", 1.000, 0.3919, 1.8541, 5.0897, dftd3_para);
-  valid = valid || set_para(functional, "lcwpbe", 1.000, 0.3919, 1.8541, 5.0897, dftd3_para);
-  valid = valid || set_para(functional, "m11", 1.000, 0.0000, 2.8112, 10.1389, dftd3_para);
-  valid = valid || set_para(functional, "mn12l", 1.000, 0.0000, 2.2674, 9.1494, dftd3_para);
-  valid = valid || set_para(functional, "mn12sx", 1.000, 0.0983, 1.1674, 8.0259, dftd3_para);
-  valid = valid || set_para(functional, "mpw1b95", 1.000, 0.1955, 1.0508, 6.4177, dftd3_para);
-  valid = valid || set_para(functional, "mpwb1k", 1.000, 0.1474, 0.9499, 6.6223, dftd3_para);
-  valid = valid || set_para(functional, "mpwlyp", 1.000, 0.4831, 2.0077, 4.5323, dftd3_para);
-  valid = valid || set_para(functional, "n12sx", 1.000, 0.3283, 2.4900, 5.7898, dftd3_para);
-  valid = valid || set_para(functional, "olyp", 1.000, 0.5299, 2.6205, 2.8065, dftd3_para);
-  valid = valid || set_para(functional, "opbe", 1.000, 0.5512, 3.3816, 2.9444, dftd3_para);
-  valid = valid || set_para(functional, "otpss", 1.000, 0.4634, 2.7495, 4.3153, dftd3_para);
-  valid = valid || set_para(functional, "pbe", 1.000, 0.4289, 0.7875, 4.4407, dftd3_para);
-  valid = valid || set_para(functional, "pbe0", 1.000, 0.4145, 1.2177, 4.8593, dftd3_para);
-  valid = valid || set_para(functional, "pbe38", 1.000, 0.3995, 1.4623, 5.1405, dftd3_para);
-  valid = valid || set_para(functional, "pbesol", 1.000, 0.4466, 2.9491, 6.1742, dftd3_para);
-  valid = valid || set_para(functional, "ptpss", 0.750, 0.000, 0.2804, 6.5745, dftd3_para);
-  valid = valid || set_para(functional, "pw6b95", 1.000, 0.2076, 0.7257, 6.375, dftd3_para);
-  valid = valid || set_para(functional, "pwb6k", 1.000, 0.1805, 0.9383, 7.7627, dftd3_para);
-  valid = valid || set_para(functional, "pwpb95", 0.820, 0.0000, 0.2904, 7.3141, dftd3_para);
-  valid = valid || set_para(functional, "revpbe", 1.000, 0.5238, 2.3550, 3.5016, dftd3_para);
-  valid = valid || set_para(functional, "revpbe0", 1.000, 0.4679, 1.7588, 3.7619, dftd3_para);
-  valid = valid || set_para(functional, "revpbe38", 1.000, 0.4309, 1.4760, 3.9446, dftd3_para);
-  valid = valid || set_para(functional, "revssb", 1.000, 0.4720, 0.4389, 4.0986, dftd3_para);
-  valid = valid || set_para(functional, "rpbe", 1.000, 0.1820, 0.8318, 4.0094, dftd3_para);
-  valid = valid || set_para(functional, "rpw86pbe", 1.000, 0.4613, 1.3845, 4.5062, dftd3_para);
-  valid = valid || set_para(functional, "scan", 1.000, 0.5380, 0.0000, 5.42, dftd3_para);
-  valid = valid || set_para(functional, "sogga11x", 1.000, 0.1330, 1.1426, 5.7381, dftd3_para);
-  valid = valid || set_para(functional, "ssb", 1.000, -0.0952, -0.1744, 5.2170, dftd3_para);
-  valid = valid || set_para(functional, "tpss", 1.000, 0.4535, 1.9435, 4.4752, dftd3_para);
-  valid = valid || set_para(functional, "tpss0", 1.000, 0.3768, 1.2576, 4.5865, dftd3_para);
-  valid = valid || set_para(functional, "tpssh", 1.000, 0.4529, 2.2382, 4.6550, dftd3_para);
-  valid = valid || set_para(functional, "b2kplyp", 0.64, 0.0000, 0.1521, 7.1916, dftd3_para);
-  valid = valid || set_para(functional, "dsd-pbep86", 0.418, 0.0000, 0.0000, 5.6500, dftd3_para);
-  valid = valid || set_para(functional, "b97m", 1.0000, -0.0780, 0.1384, 5.5946, dftd3_para);
-  valid = valid || set_para(functional, "wb97x", 1.0000, 0.0000, 0.2641, 5.4959, dftd3_para);
-  valid = valid || set_para(functional, "wb97m", 1.0000, 0.5660, 0.3908, 3.1280, dftd3_para);
+  valid = valid || set_para(functional, "b1b95", 1.000, 0.2092, 1.4507, 5.5545, dftd3_para_);
+  valid = valid || set_para(functional, "b2gpplyp", 0.560, 0.0000, 0.2597, 6.3332, dftd3_para_);
+  valid = valid || set_para(functional, "b2plyp", 0.640, 0.3065, 0.9147, 5.0570, dftd3_para_);
+  valid = valid || set_para(functional, "b3lyp", 1.000, 0.3981, 1.9889, 4.4211, dftd3_para_);
+  valid = valid || set_para(functional, "b3pw91", 1.000, 0.4312, 2.8524, 4.4693, dftd3_para_);
+  valid = valid || set_para(functional, "b97d", 1.000, 0.5545, 2.2609, 3.2297, dftd3_para_);
+  valid = valid || set_para(functional, "bhlyp", 1.000, 0.2793, 1.0354, 4.9615, dftd3_para_);
+  valid = valid || set_para(functional, "blyp", 1.000, 0.4298, 2.6996, 4.2359, dftd3_para_);
+  valid = valid || set_para(functional, "bmk", 1.000, 0.1940, 2.0860, 5.9197, dftd3_para_);
+  valid = valid || set_para(functional, "bop", 1.000, 0.4870, 3.295, 3.5043, dftd3_para_);
+  valid = valid || set_para(functional, "bp86", 1.000, 0.3946, 3.2822, 4.8516, dftd3_para_);
+  valid = valid || set_para(functional, "bpbe", 1.000, 0.4567, 4.0728, 4.3908, dftd3_para_);
+  valid = valid || set_para(functional, "camb3lyp", 1.000, 0.3708, 2.0674, 5.4743, dftd3_para_);
+  valid = valid || set_para(functional, "dsdblyp", 0.500, 0.0000, 0.2130, 6.0519, dftd3_para_);
+  valid = valid || set_para(functional, "hcth120", 1.000, 0.3563, 1.0821, 4.3359, dftd3_para_);
+  valid = valid || set_para(functional, "hf", 1.000, 0.3385, 0.9171, 2.883, dftd3_para_);
+  valid = valid || set_para(functional, "hse-hjs", 1.000, 0.3830, 2.3100, 5.685, dftd3_para_);
+  valid = valid || set_para(functional, "lc-wpbe08", 1.000, 0.3919, 1.8541, 5.0897, dftd3_para_);
+  valid = valid || set_para(functional, "lcwpbe", 1.000, 0.3919, 1.8541, 5.0897, dftd3_para_);
+  valid = valid || set_para(functional, "m11", 1.000, 0.0000, 2.8112, 10.1389, dftd3_para_);
+  valid = valid || set_para(functional, "mn12l", 1.000, 0.0000, 2.2674, 9.1494, dftd3_para_);
+  valid = valid || set_para(functional, "mn12sx", 1.000, 0.0983, 1.1674, 8.0259, dftd3_para_);
+  valid = valid || set_para(functional, "mpw1b95", 1.000, 0.1955, 1.0508, 6.4177, dftd3_para_);
+  valid = valid || set_para(functional, "mpwb1k", 1.000, 0.1474, 0.9499, 6.6223, dftd3_para_);
+  valid = valid || set_para(functional, "mpwlyp", 1.000, 0.4831, 2.0077, 4.5323, dftd3_para_);
+  valid = valid || set_para(functional, "n12sx", 1.000, 0.3283, 2.4900, 5.7898, dftd3_para_);
+  valid = valid || set_para(functional, "olyp", 1.000, 0.5299, 2.6205, 2.8065, dftd3_para_);
+  valid = valid || set_para(functional, "opbe", 1.000, 0.5512, 3.3816, 2.9444, dftd3_para_);
+  valid = valid || set_para(functional, "otpss", 1.000, 0.4634, 2.7495, 4.3153, dftd3_para_);
+  valid = valid || set_para(functional, "pbe", 1.000, 0.4289, 0.7875, 4.4407, dftd3_para_);
+  valid = valid || set_para(functional, "pbe0", 1.000, 0.4145, 1.2177, 4.8593, dftd3_para_);
+  valid = valid || set_para(functional, "pbe38", 1.000, 0.3995, 1.4623, 5.1405, dftd3_para_);
+  valid = valid || set_para(functional, "pbesol", 1.000, 0.4466, 2.9491, 6.1742, dftd3_para_);
+  valid = valid || set_para(functional, "ptpss", 0.750, 0.000, 0.2804, 6.5745, dftd3_para_);
+  valid = valid || set_para(functional, "pw6b95", 1.000, 0.2076, 0.7257, 6.375, dftd3_para_);
+  valid = valid || set_para(functional, "pwb6k", 1.000, 0.1805, 0.9383, 7.7627, dftd3_para_);
+  valid = valid || set_para(functional, "pwpb95", 0.820, 0.0000, 0.2904, 7.3141, dftd3_para_);
+  valid = valid || set_para(functional, "revpbe", 1.000, 0.5238, 2.3550, 3.5016, dftd3_para_);
+  valid = valid || set_para(functional, "revpbe0", 1.000, 0.4679, 1.7588, 3.7619, dftd3_para_);
+  valid = valid || set_para(functional, "revpbe38", 1.000, 0.4309, 1.4760, 3.9446, dftd3_para_);
+  valid = valid || set_para(functional, "revssb", 1.000, 0.4720, 0.4389, 4.0986, dftd3_para_);
+  valid = valid || set_para(functional, "rpbe", 1.000, 0.1820, 0.8318, 4.0094, dftd3_para_);
+  valid = valid || set_para(functional, "rpw86pbe", 1.000, 0.4613, 1.3845, 4.5062, dftd3_para_);
+  valid = valid || set_para(functional, "scan", 1.000, 0.5380, 0.0000, 5.42, dftd3_para_);
+  valid = valid || set_para(functional, "sogga11x", 1.000, 0.1330, 1.1426, 5.7381, dftd3_para_);
+  valid = valid || set_para(functional, "ssb", 1.000, -0.0952, -0.1744, 5.2170, dftd3_para_);
+  valid = valid || set_para(functional, "tpss", 1.000, 0.4535, 1.9435, 4.4752, dftd3_para_);
+  valid = valid || set_para(functional, "tpss0", 1.000, 0.3768, 1.2576, 4.5865, dftd3_para_);
+  valid = valid || set_para(functional, "tpssh", 1.000, 0.4529, 2.2382, 4.6550, dftd3_para_);
+  valid = valid || set_para(functional, "b2kplyp", 0.64, 0.0000, 0.1521, 7.1916, dftd3_para_);
+  valid = valid || set_para(functional, "dsd-pbep86", 0.418, 0.0000, 0.0000, 5.6500, dftd3_para_);
+  valid = valid || set_para(functional, "b97m", 1.0000, -0.0780, 0.1384, 5.5946, dftd3_para_);
+  valid = valid || set_para(functional, "wb97x", 1.0000, 0.0000, 0.2641, 5.4959, dftd3_para_);
+  valid = valid || set_para(functional, "wb97m", 1.0000, 0.5660, 0.3908, 3.1280, dftd3_para_);
 
   if (!valid) {
     std::cout << "The " << functional
@@ -1382,20 +1382,20 @@ void DFTD3::initialize(
   if (zero_damping) {
     std::cout << "        damping = zero (D3(0))" << std::endl;
   }
-  std::cout << "            s6 = " << dftd3_para.s6 << std::endl;
-  std::cout << "            s8 = " << dftd3_para.s8 << std::endl;
+  std::cout << "            s6 = " << dftd3_para_.s6 << std::endl;
+  std::cout << "            s8 = " << dftd3_para_.s8 << std::endl;
   if (zero_damping) {
-    std::cout << "            sr6 = " << dftd3_para.sr6 << std::endl;
-    std::cout << "            sr8 = " << dftd3_para.sr8 << std::endl;
+    std::cout << "            sr6 = " << dftd3_para_.sr6 << std::endl;
+    std::cout << "            sr8 = " << dftd3_para_.sr8 << std::endl;
     std::cout << "            alpha6 = 14, alpha8 = 16" << std::endl;
   } else {
-    std::cout << "            a1 = " << dftd3_para.a1 << std::endl;
-    std::cout << "            a2 = " << dftd3_para.a2 << " Angstrom" << std::endl;
+    std::cout << "            a1 = " << dftd3_para_.a1 << std::endl;
+    std::cout << "            a2 = " << dftd3_para_.a2 << " Angstrom" << std::endl;
   }
 
-  c6_ref.resize(111625);
-  c6_ref.copy_from_host(c6_ref_cpu);
+  c6_ref_.resize(111625);
+  c6_ref_.copy_from_host(c6_ref_cpu);
 
-  find_atomic_number(potential_file_name, dftd3_para.atomic_number);
+  find_atomic_number(potential_file_name, dftd3_para_.atomic_number);
   elements_checked_ = false;
 }

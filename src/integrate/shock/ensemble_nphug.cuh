@@ -24,13 +24,14 @@ public:
   Ensemble_NPHug(const std::vector<std::string>& tokens);
   Ensemble_NPHug(void);
 
-  double p0, v0, e0, e_current, v_current, p_nphug_current;
-  bool p0_given = false;
-  bool v0_given = false;
-  bool e0_given = false;
-  double thermo_info[8];
-  int uniaxial_compress;
-  double dhugo;
+private:
+  double p0_, v0_, e0_, e_current_, v_current_, p_nphug_current_;
+  bool p0_given_ = false;
+  bool v0_given_ = false;
+  bool e0_given_ = false;
+  double thermo_info_[8];
+  int uniaxial_compress_;
+  double dhugo_;
 
   void get_target_temp(
     const int step,

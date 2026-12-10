@@ -54,7 +54,7 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
-protected:
+private:
   int N_source_, N_sink_, offset_source_, offset_sink_;
   double c1_, c2_, c2_source_, c2_sink_;
   GPU_Vector<gpurandState> curand_states_;
@@ -84,7 +84,6 @@ protected:
     const GPU_Vector<double>& mass,
     GPU_Vector<double>& velocity_per_atom);
 
-private:
   void parse(const std::vector<std::string>& tokens);
 
   double temperature1_ = 0.0;

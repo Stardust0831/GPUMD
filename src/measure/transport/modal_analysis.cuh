@@ -35,46 +35,6 @@
 class MODAL_ANALYSIS : public Action
 {
 public:
-  // Bookkeeping variables
-  int compute = 0;
-  int method = NO_METHOD; // Method to compute
-  int output_interval;    // number of times steps to output average heat current
-  int sample_interval;    // steps per heat current computation
-  int first_mode;         // first mode to consider
-  int last_mode;          // last mode to consider
-  int bin_size;           // number of modes per bin
-  double f_bin_size;      // freq. range per bin (THz)
-  int f_flag;             // 0 -> modes, 1 -> freq.
-  int num_modes;          // total number of modes to consider
-  int atom_begin;         // Beginning atom group/type
-  int atom_end;           // End atom group/type
-
-  // Data structures
-  // eigenvectors x,y, and z
-  GPU_Vector<float> eigx;
-  GPU_Vector<float> eigy;
-  GPU_Vector<float> eigz;
-
-  // modal velocities
-  GPU_Vector<float> xdot;
-
-  // precalculated mass values
-  GPU_Vector<float> sqrtmass;
-  GPU_Vector<float> rsqrtmass;
-
-  // modal heat currents
-  GPU_Vector<float> jmx;
-  GPU_Vector<float> jmy;
-  GPU_Vector<float> jmz;
-  GPU_Vector<float> jm;
-
-  GPU_Vector<float> bin_out; // modal binning structure
-  GPU_Vector<int> bin_count; // Number of modes per bin when f_flag=1
-  GPU_Vector<int> bin_sum;   // Running sum from bin_count
-
-  char eig_file_position[200];
-  char output_file_position[200];
-
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -113,10 +73,51 @@ public:
 
   MODAL_ANALYSIS(
     const std::vector<std::string>& tokens, const int number_of_types, int method_input);
+
+private:
   void parse_compute_gkma(const std::vector<std::string>& tokens, const int number_of_types);
   void parse_compute_hnema(const std::vector<std::string>& tokens, const int number_of_types);
 
-private:
+  // Bookkeeping variables
+  int compute_ = 0;
+  int method_ = NO_METHOD; // Method to compute
+  int output_interval_;    // number of times steps to output average heat current
+  int sample_interval_;    // steps per heat current computation
+  int first_mode_;         // first mode to consider
+  int last_mode_;          // last mode to consider
+  int bin_size_;           // number of modes per bin
+  double f_bin_size_;      // freq. range per bin (THz)
+  int f_flag_;             // 0 -> modes, 1 -> freq.
+  int num_modes_;          // total number of modes to consider
+  int atom_begin_;         // Beginning atom group/type
+  int atom_end_;           // End atom group/type
+
+  // Data structures
+  // eigenvectors x,y, and z
+  GPU_Vector<float> eigx_;
+  GPU_Vector<float> eigy_;
+  GPU_Vector<float> eigz_;
+
+  // modal velocities
+  GPU_Vector<float> xdot_;
+
+  // precalculated mass values
+  GPU_Vector<float> sqrtmass_;
+  GPU_Vector<float> rsqrtmass_;
+
+  // modal heat currents
+  GPU_Vector<float> jmx_;
+  GPU_Vector<float> jmy_;
+  GPU_Vector<float> jmz_;
+  GPU_Vector<float> jm_;
+
+  GPU_Vector<float> bin_out_; // modal binning structure
+  GPU_Vector<int> bin_count_; // Number of modes per bin when f_flag=1
+  GPU_Vector<int> bin_sum_;   // Running sum from bin_count
+
+  char eig_file_position_[200];
+  char output_file_position_[200];
+
   int samples_per_output_; // samples to be averaged for output
   int num_bins_;           // number of bins to output
   int N1_;                 // Atom starting index

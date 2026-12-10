@@ -128,7 +128,7 @@ Ensemble_QTB::Ensemble_QTB(const std::vector<std::string>& tokens)
 {
   const int num_param = tokens.size();
   type = EnsembleType::NVT_QTB;
-  num_target_pressure_components = 0;
+  num_target_pressure_components_ = 0;
   if (num_param < 5 || num_param % 2 == 0) {
     PRINT_INPUT_ERROR(
       "ensemble nvt_qtb should have 3 required parameters plus optional key-value pairs.");

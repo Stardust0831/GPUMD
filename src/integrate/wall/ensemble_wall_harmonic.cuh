@@ -55,9 +55,9 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
+private:
   void init(Box& box, Atom& atom);
 
-protected:
   double wall_pos_left_;
   double vp_;
   double k_ = 10;

@@ -44,7 +44,7 @@ public:
     const std::vector<Group>&,
     const float) override;
 
-protected:
+private:
   LJ_Para lj_para_;
   NeighborManager neighbor_manager_;
 };

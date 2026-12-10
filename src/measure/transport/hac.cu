@@ -42,9 +42,9 @@ void HAC::pre_run(
   Box& box,
   Force& force)
 {
-  if (compute) {
-    int number_of_frames = number_of_steps / sample_interval;
-    if (Nc > number_of_frames) {
+  if (compute_) {
+    int number_of_frames = number_of_steps / sample_interval_;
+    if (Nc_ > number_of_frames) {
       PRINT_INPUT_ERROR(
         "The number of HAC correlation steps should not exceed the number of sampled frames.\n");
     }
@@ -96,17 +96,17 @@ void HAC::end_of_step(
   GPU_Vector<double>& thermo,
   Force& force)
 {
-  if (!compute)
+  if (!compute_)
     return;
-  if ((step + 1) % sample_interval != 0)
+  if ((step + 1) % sample_interval_ != 0)
     return;
 
   const int N = atom.number_of_atoms;
 
   compute_heat(atom.virial_per_atom, atom.velocity_per_atom, atom.heat_per_atom);
 
-  int nd = (step + 1) / sample_interval - 1;
-  int Nd = number_of_steps / sample_interval;
+  int nd = (step + 1) / sample_interval_ - 1;
+  int Nd = number_of_steps / sample_interval_;
   gpu_sum_heat<<<NUM_OF_HEAT_COMPONENTS, 1024>>>(
     N, Nd, nd, atom.heat_per_atom.data(), heat_all_.data());
   GPU_CHECK_KERNEL
@@ -186,22 +186,22 @@ static void find_rtc(const int Nc, const double factor, const double* hac, doubl
 void HAC::post_run(
   const int number_of_steps, const double time_step, Integrate& integrate, Atom& atom, Box& box)
 {
-  if (!compute)
+  if (!compute_)
     return;
   print_line_1();
   printf("Start to calculate HAC and related quantities.\n");
 
-  const int Nd = number_of_steps / sample_interval;
-  const double dt = time_step * sample_interval;
+  const int Nd = number_of_steps / sample_interval_;
+  const double dt = time_step * sample_interval_;
   const double dt_in_ps = dt * TIME_UNIT_CONVERSION / 1000.0; // ps
 
   // major data
-  std::vector<double> rtc(Nc * NUM_OF_HEAT_COMPONENTS, 0.0);
-  GPU_Vector<double> hac_gpu(Nc * NUM_OF_HEAT_COMPONENTS);
-  std::vector<double> hac_cpu(Nc * NUM_OF_HEAT_COMPONENTS);
+  std::vector<double> rtc(Nc_ * NUM_OF_HEAT_COMPONENTS, 0.0);
+  GPU_Vector<double> hac_gpu(Nc_ * NUM_OF_HEAT_COMPONENTS);
+  std::vector<double> hac_cpu(Nc_ * NUM_OF_HEAT_COMPONENTS);
 
   // Here, the block size is fixed to 128, which is a good choice
-  gpu_find_hac<<<Nc, 128>>>(Nc, Nd, heat_all_.data(), hac_gpu.data());
+  gpu_find_hac<<<Nc_, 128>>>(Nc_, Nd, heat_all_.data(), hac_gpu.data());
   GPU_CHECK_KERNEL
 
   hac_gpu.copy_to_host(hac_cpu.data());
@@ -210,26 +210,26 @@ void HAC::post_run(
   double factor = dt * 0.5 / (K_B * temperature * temperature * box.get_volume());
   factor *= KAPPA_UNIT_CONVERSION;
 
-  find_rtc(Nc, factor, hac_cpu.data(), rtc.data());
+  find_rtc(Nc_, factor, hac_cpu.data(), rtc.data());
 
   FILE* fid = fopen("hac.out", "a");
-  const int number_of_output_data = Nc / output_interval;
+  const int number_of_output_data = Nc_ / output_interval_;
   for (int nd = 0; nd < number_of_output_data; nd++) {
-    const int nc = nd * output_interval;
+    const int nc = nd * output_interval_;
     double hac_ave[NUM_OF_HEAT_COMPONENTS] = {0.0};
     double rtc_ave[NUM_OF_HEAT_COMPONENTS] = {0.0};
     for (int k = 0; k < NUM_OF_HEAT_COMPONENTS; k++) {
-      for (int m = 0; m < output_interval; m++) {
-        const int count = Nc * k + nc + m;
+      for (int m = 0; m < output_interval_; m++) {
+        const int count = Nc_ * k + nc + m;
         hac_ave[k] += hac_cpu[count];
         rtc_ave[k] += rtc[count];
       }
     }
     for (int m = 0; m < NUM_OF_HEAT_COMPONENTS; m++) {
-      hac_ave[m] /= output_interval;
-      rtc_ave[m] /= output_interval;
+      hac_ave[m] /= output_interval_;
+      rtc_ave[m] /= output_interval_;
     }
-    fprintf(fid, "%25.15e", (nc + output_interval * 0.5) * dt_in_ps);
+    fprintf(fid, "%25.15e", (nc + output_interval_ * 0.5) * dt_in_ps);
     for (int m = 0; m < NUM_OF_HEAT_COMPONENTS; m++) {
       fprintf(fid, "%25.15e", hac_ave[m]);
     }
@@ -244,13 +244,13 @@ void HAC::post_run(
   printf("HAC and related quantities are calculated.\n");
   print_line_2();
 
-  compute = 0;
+  compute_ = 0;
 }
 
 void HAC::parse(const std::vector<std::string>& tokens)
 {
   const int num_param = tokens.size();
-  compute = 1;
+  compute_ = 1;
 
   printf("Compute HAC.\n");
 
@@ -258,29 +258,29 @@ void HAC::parse(const std::vector<std::string>& tokens)
     PRINT_INPUT_ERROR("compute_hac should have 3 parameters.\n");
   }
 
-  if (!is_valid_int(tokens[1], &sample_interval)) {
+  if (!is_valid_int(tokens[1], &sample_interval_)) {
     PRINT_INPUT_ERROR("sample interval for HAC should be an integer number.\n");
   }
-  if (sample_interval <= 0) {
+  if (sample_interval_ <= 0) {
     PRINT_INPUT_ERROR("sample interval for HAC should be positive.\n");
   }
-  printf("    sample interval is %d.\n", sample_interval);
+  printf("    sample interval is %d.\n", sample_interval_);
 
-  if (!is_valid_int(tokens[2], &Nc)) {
+  if (!is_valid_int(tokens[2], &Nc_)) {
     PRINT_INPUT_ERROR("Nc for HAC should be an integer number.\n");
   }
-  if (Nc <= 0) {
+  if (Nc_ <= 0) {
     PRINT_INPUT_ERROR("Nc for HAC should be positive.\n");
   }
-  printf("    Nc is %d\n", Nc);
+  printf("    Nc is %d\n", Nc_);
 
-  if (!is_valid_int(tokens[3], &output_interval)) {
+  if (!is_valid_int(tokens[3], &output_interval_)) {
     PRINT_INPUT_ERROR("output_interval for HAC should be an integer number.\n");
   }
-  if (output_interval <= 0) {
+  if (output_interval_ <= 0) {
     PRINT_INPUT_ERROR("output_interval for HAC should be positive.\n");
   }
-  printf("    output_interval is %d\n", output_interval);
+  printf("    output_interval is %d\n", output_interval_);
 }
 
 HAC::HAC(const std::vector<std::string>& tokens)

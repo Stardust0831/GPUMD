@@ -449,13 +449,13 @@ void Compute_es::parse(const std::vector<std::string>& tokens)
     PRINT_INPUT_ERROR("compute_dpdt should have 1 parameter.\n");
   }
 
-  if (!is_valid_int(tokens[1], &sample_interval)) {
+  if (!is_valid_int(tokens[1], &sample_interval_)) {
     PRINT_INPUT_ERROR("sample interval for compute_es should be an integer number.\n");
   }
-  if (sample_interval != 1) {
+  if (sample_interval_ != 1) {
     PRINT_INPUT_ERROR("sample interval for compute_es should be 1.\n");
   }
-  printf("    sample interval is %d.\n", sample_interval);
+  printf("    sample interval is %d.\n", sample_interval_);
 }
 
 Compute_es::Compute_es(const std::vector<std::string>& tokens)

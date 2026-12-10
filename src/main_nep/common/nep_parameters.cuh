@@ -24,14 +24,15 @@
 class NEP_Parameters : public Parameters
 {
 public:
-  NEP_Parameters();
   virtual ~NEP_Parameters() = default;
   void read(const ParameterInput& input);
   void finish_reading(const ParameterInput& input, const char* model_description = nullptr);
-  virtual bool parse_keyword(const char** param, int num_param);
 
+private:
   // parameters to be read in
-  int version;      // NEP version; only NEP4 is supported
+  int version_; // NEP version; only NEP4 is supported
+
+public:
   int num_neurons1; // number of neurons in the hidden layer
   int basis_size_radial;
   int basis_size_angular;
@@ -63,19 +64,30 @@ public:
   bool import_q_scaler = false; // read q_scaler from the local nep.txt instead of recomputing it
   bool nep_compile = true;      // runtime-specialize NEP-family training kernels
 
+private:
   // check if a parameter has been set:
-  bool is_version_set;
+  bool is_version_set_;
+
+public:
   bool is_type_set;
   bool is_cutoff_set;
   bool is_n_max_set;
   bool is_basis_size_set;
   bool is_l_max_set;
   bool is_neuron_set;
-  bool is_lambda_e_set;
-  bool is_lambda_f_set;
+
+private:
+  bool is_lambda_e_set_;
+  bool is_lambda_f_set_;
+
+public:
   bool is_lambda_v_set;
-  bool is_lambda_shear_set;
-  bool is_force_delta_set;
+
+private:
+  bool is_lambda_shear_set_;
+  bool is_force_delta_set_;
+
+public:
   bool is_zbl_set;
   bool is_use_typewise_cutoff_zbl_set;
 
@@ -108,11 +120,13 @@ public:
   GPU_Vector<float> q_scaler_min[16]; // used to scale some descriptor components (GPU)
 
 protected:
+  NEP_Parameters();
+  virtual bool parse_keyword(const char** param, int num_param);
   void report_inputs(const ParameterInput& input, const char* model_description = nullptr);
-  virtual void report_model_inputs() const {}
-  virtual void read_zbl_in();
 
 private:
+  virtual void report_model_inputs() const {}
+  virtual void read_zbl_in();
   void initialize_q_scaler();
   void parse_nep_compile(const char** param, int num_param);
   void parse_version(const char** param, int num_param);
@@ -139,11 +153,15 @@ class NEP_Energy_Parameters : public NEP_Parameters
 {
 public:
   float lambda_d = 0.0f;
-  bool is_lambda_d_set = false;
+
+private:
+  bool is_lambda_d_set_ = false;
+
+public:
   bool has_ediff_combinations = false;
-  bool parse_keyword(const char** param, int num_param) override;
 
 protected:
+  bool parse_keyword(const char** param, int num_param) override;
   void report_model_inputs() const override;
 
 private:

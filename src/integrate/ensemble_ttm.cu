@@ -77,7 +77,7 @@ static void parse_ttm_active_range(
   }
 }
 
-static void parse_ttm_parameters(
+void Ensemble_TTM::parse_ttm_parameters(
   const EnsembleType type,
   const std::vector<std::string>& tokens,
   const Atom& atom,
@@ -262,7 +262,7 @@ static void parse_ttm_parameters(
   }
 }
 
-static void print_ttm_settings(const TTM_Parameters& ttm_parameters)
+void Ensemble_TTM::print_ttm_settings(const TTM_Parameters& ttm_parameters)
 {
   printf(
     "    TTM metal group is group %d in grouping method %d.\n",
@@ -826,34 +826,34 @@ Ensemble_TTM::Ensemble_TTM(
     if (temperature_coupling < 1.0) {
       PRINT_INPUT_ERROR("Temperature coupling should >= 1.");
     }
-    if (!is_valid_real(tokens[4], &delta_temperature)) {
+    if (!is_valid_real(tokens[4], &delta_temperature_)) {
       PRINT_INPUT_ERROR("Temperature difference should be a number.");
     }
-    if (delta_temperature >= temperature || delta_temperature <= -temperature) {
+    if (delta_temperature_ >= temperature || delta_temperature_ <= -temperature) {
       PRINT_INPUT_ERROR("|Temperature difference| is too large.");
     }
-    if (!is_valid_int(tokens[5], &source)) {
+    if (!is_valid_int(tokens[5], &source_)) {
       PRINT_INPUT_ERROR("Group ID for heat source should be an integer.");
     }
-    if (!is_valid_int(tokens[6], &sink)) {
+    if (!is_valid_int(tokens[6], &sink_)) {
       PRINT_INPUT_ERROR("Group ID for heat sink should be an integer.");
     }
     if (group.empty()) {
       PRINT_INPUT_ERROR("Cannot heat/cold without grouping method.");
     }
-    if (source == sink) {
+    if (source_ == sink_) {
       PRINT_INPUT_ERROR("Source and sink cannot be the same group.");
     }
-    if (source < 0) {
+    if (source_ < 0) {
       PRINT_INPUT_ERROR("Group ID for heat source should >= 0.");
     }
-    if (source >= group[0].number) {
+    if (source_ >= group[0].number) {
       PRINT_INPUT_ERROR("Group ID for heat source should < #groups.");
     }
-    if (sink < 0) {
+    if (sink_ < 0) {
       PRINT_INPUT_ERROR("Group ID for heat sink should >= 0.");
     }
-    if (sink >= group[0].number) {
+    if (sink_ >= group[0].number) {
       PRINT_INPUT_ERROR("Group ID for heat sink should < #groups.");
     }
   } else if (tokens[1] == "ttm") {
@@ -865,25 +865,25 @@ Ensemble_TTM::Ensemble_TTM(
     }
     temperature = 0.0;
     temperature_coupling = 0.0;
-    delta_temperature = 0.0;
-    source = -1;
-    sink = -1;
+    delta_temperature_ = 0.0;
+    source_ = -1;
+    sink_ = -1;
   } else {
     PRINT_INPUT_ERROR("Invalid TTM ensemble type.");
   }
 
-  parse_ttm_parameters(type, tokens, atom, box, group, source, sink, parameters_);
+  parse_ttm_parameters(type, tokens, atom, box, group, source_, sink_, parameters_);
 
   if (use_heat_lan_) {
     printf("Integrate with heating/cooling and TTM for this run.\n");
     printf("    choose the Two-Temperature Model (TTM) + Langevin method.\n");
     printf("    average temperature is %g K.\n", temperature);
     printf("    tau_T is %g time_step.\n", temperature_coupling);
-    printf("    delta_T is %g K.\n", delta_temperature);
-    printf("    T_hot is %g K.\n", temperature + delta_temperature);
-    printf("    T_cold is %g K.\n", temperature - delta_temperature);
-    printf("    heat source is group %d in grouping method 0.\n", source);
-    printf("    heat sink is group %d in grouping method 0.\n", sink);
+    printf("    delta_T is %g K.\n", delta_temperature_);
+    printf("    T_hot is %g K.\n", temperature + delta_temperature_);
+    printf("    T_cold is %g K.\n", temperature - delta_temperature_);
+    printf("    heat source is group %d in grouping method 0.\n", source_);
+    printf("    heat sink is group %d in grouping method 0.\n", sink_);
   } else {
     printf("Integrate with pure Two-Temperature Model (TTM) for this run.\n");
   }
@@ -893,14 +893,14 @@ Ensemble_TTM::Ensemble_TTM(
 void Ensemble_TTM::initialize_run(const double, Atom&, Box& box, const std::vector<Group>& group)
 {
   if (use_heat_lan_) {
-    N_source_ = group[0].cpu_size[source];
-    N_sink_ = group[0].cpu_size[sink];
-    offset_source_ = group[0].cpu_size_sum[source];
-    offset_sink_ = group[0].cpu_size_sum[sink];
+    N_source_ = group[0].cpu_size[source_];
+    N_sink_ = group[0].cpu_size[sink_];
+    offset_source_ = group[0].cpu_size_sum[source_];
+    offset_sink_ = group[0].cpu_size_sum[sink_];
 
     c1_ = exp(-0.5 / temperature_coupling);
-    c2_source_ = sqrt((1 - c1_ * c1_) * K_B * (temperature + delta_temperature));
-    c2_sink_ = sqrt((1 - c1_ * c1_) * K_B * (temperature - delta_temperature));
+    c2_source_ = sqrt((1 - c1_ * c1_) * K_B * (temperature + delta_temperature_));
+    c2_sink_ = sqrt((1 - c1_ * c1_) * K_B * (temperature - delta_temperature_));
 
     curand_states_source_.resize(N_source_);
     curand_states_sink_.resize(N_sink_);
@@ -957,8 +957,8 @@ void Ensemble_TTM::integrate_heat_lan_half(
   GPU_CHECK_KERNEL
 
   ke.copy_to_host(ek2.data());
-  energy_transferred[0] += ek2[source] * 0.5;
-  energy_transferred[1] += ek2[sink] * 0.5;
+  energy_transferred[0] += ek2[source_] * 0.5;
+  energy_transferred[1] += ek2[sink_] * 0.5;
 
   gpu_langevin<<<(N_source_ - 1) / 128 + 1, 128>>>(
     curand_states_source_.data(),
@@ -998,8 +998,8 @@ void Ensemble_TTM::integrate_heat_lan_half(
   GPU_CHECK_KERNEL
 
   ke.copy_to_host(ek2.data());
-  energy_transferred[0] -= ek2[source] * 0.5;
-  energy_transferred[1] -= ek2[sink] * 0.5;
+  energy_transferred[0] -= ek2[source_] * 0.5;
+  energy_transferred[1] -= ek2[sink_] * 0.5;
 }
 
 void Ensemble_TTM::apply_ttm_force_half(

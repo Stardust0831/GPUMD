@@ -45,6 +45,7 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
+private:
   double fe(double x, const double coef[4], const double sum_spline[106], int index);
   void get_UF_sum(const int number_of_atoms);
   void add_UF_force(const Box& box, Atom& atom, Force& force);
@@ -53,7 +54,6 @@ public:
   double switch_func(double t);
   double dswitch_func(double t);
 
-protected:
   FILE* output_file_ = nullptr;
   double lambda_ = 0, dlambda_ = 0;
   int t_equil_ = -1, t_switch_ = -1;
@@ -71,6 +71,5 @@ protected:
   GPU_Vector<double> gpu_fz_UF_;
   GPU_Vector<double> gpu_ti_values_;
 
-private:
   void close_output_file(const bool print_message);
 };

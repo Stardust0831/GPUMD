@@ -31,10 +31,10 @@ public:
   explicit RunInput(const std::vector<std::string>& raw_lines);
 
   const std::vector<RunInputLine>& lines() const;
-  const RunInputLine* find_first(const std::string& keyword) const;
   bool contains(const std::string& keyword) const;
 
 private:
+  const RunInputLine* find_first(const std::string& keyword) const;
   void append_line(const std::string& raw_line, int line_number);
   std::vector<RunInputLine> lines_;
 };

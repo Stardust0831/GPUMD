@@ -207,7 +207,7 @@ Ensemble_NPT_QTB::Ensemble_NPT_QTB(const std::vector<std::string>& tokens)
         PRINT_INPUT_ERROR("t_start should > 0.");
       if (t_stop <= 0)
         PRINT_INPUT_ERROR("t_stop should > 0.");
-      t_target = t_start;
+      t_target_ = t_start;
       i += 3;
     } else if (tokens[i] == "tperiod") {
       if (i + 1 >= num_params)
@@ -320,7 +320,7 @@ void Ensemble_NPT_QTB::get_target_temp(
   const Atom& atom,
   GPU_Vector<double>& thermo)
 {
-  t_target = t_start + (t_stop - t_start) * get_delta(step, number_of_steps);
+  t_target_ = t_start + (t_stop - t_start) * get_delta(step, number_of_steps);
 }
 
 void Ensemble_NPT_QTB::qtb_update_time_filter(const double target_temperature)
@@ -432,7 +432,7 @@ void Ensemble_NPT_QTB::compute1(
   // 2. QTB thermostat half-kick (replaces nhc_temp_integrate)
   get_target_temp(step, number_of_steps, group, box, atom, thermo);
   if (qtb_counter_mu_ == 0) {
-    qtb_update_time_filter(t_target);
+    qtb_update_time_filter(t_target_);
     qtb_refresh_colored_random_force(atom);
   }
   qtb_apply_half_step(atom);

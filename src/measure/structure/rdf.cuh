@@ -26,7 +26,6 @@ class Atom;
 
 class RDF : public Action
 {
-
 public:
   struct RDF_Para {
     int num_types;
@@ -69,12 +68,12 @@ public:
     Atom& atom,
     Box& box) override;
 
-  void
-  parse(const std::vector<std::string>& tokens, Box& box, const std::vector<int>& cpu_type_size);
-
   RDF(const std::vector<std::string>& tokens, Box& box, const std::vector<int>& cpu_type_size);
 
 private:
+  void
+  parse(const std::vector<std::string>& tokens, Box& box, const std::vector<int>& cpu_type_size);
+
   int sampling_interval_ = 100;
   GPU_Vector<double> rdf_g_;
   GPU_Exclusive_Scan cell_scan_;

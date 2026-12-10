@@ -19,10 +19,6 @@
 class Parameters
 {
 public:
-  Parameters();
-  bool parse_keyword(const char** param, int num_param);
-  void set_regularization_defaults();
-
   int batch_size;             // number of configurations in one batch
   int num_types;              // number of atom types
   int population_size;        // population size for SNES
@@ -37,15 +33,23 @@ public:
   float lambda_2;      // weight parameter for L2 regularization loss
   int prediction;      // 0=no, 1=yes
   float sigma0;
-  bool is_prediction_set;
-  bool is_lambda_1_set;
-  bool is_lambda_2_set;
-  bool is_batch_set;
-  bool is_population_set;
-  bool is_seed_set;
-  bool is_generation_set;
-  bool is_save_potential_set;
-  bool is_output_interval_set;
+
+protected:
+  Parameters();
+  bool parse_keyword(const char** param, int num_param);
+  void set_regularization_defaults();
+
+  bool is_prediction_set_;
+  bool is_lambda_1_set_;
+  bool is_lambda_2_set_;
+  bool is_batch_set_;
+  bool is_population_set_;
+  bool is_seed_set_;
+  bool is_generation_set_;
+  bool is_save_potential_set_;
+  bool is_output_interval_set_;
+
+public:
   int number_of_variables; // total number of parameters (NN and descriptor)
 
 private:

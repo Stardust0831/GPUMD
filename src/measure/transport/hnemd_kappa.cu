@@ -45,9 +45,9 @@ void HNEMD::pre_run(
   Box& box,
   Force& force)
 {
-  if (!compute)
+  if (!compute_)
     return;
-  heat_all.resize(NUM_OF_HEAT_COMPONENTS * output_interval);
+  heat_all_.resize(NUM_OF_HEAT_COMPONENTS * output_interval_);
   atom.heat_per_atom.resize(atom.number_of_atoms * 5);
   force_sum_.resize(3);
 }
@@ -61,11 +61,17 @@ void HNEMD::post_force(
   Box& box,
   Force& force)
 {
-  if (!compute)
+  if (!compute_)
     return;
 
   apply_hnemd_force(
-    atom.number_of_atoms, fe_x, fe_y, fe_z, atom.virial_per_atom, atom.force_per_atom, force_sum_);
+    atom.number_of_atoms,
+    fe_x_,
+    fe_y_,
+    fe_z_,
+    atom.virial_per_atom,
+    atom.force_per_atom,
+    force_sum_);
 }
 
 static __global__ void
@@ -108,34 +114,34 @@ void HNEMD::end_of_step(
   GPU_Vector<double>& thermo,
   Force& force)
 {
-  if (!compute)
+  if (!compute_)
     return;
-  const int output_flag = ((step + 1) % output_interval == 0);
-  const int sample_step = step % output_interval;
+  const int output_flag = ((step + 1) % output_interval_ == 0);
+  const int sample_step = step % output_interval_;
 
   const int N = atom.number_of_atoms;
 
   compute_heat(atom.virial_per_atom, atom.velocity_per_atom, atom.heat_per_atom);
 
   gpu_sum_heat<<<NUM_OF_HEAT_COMPONENTS, 1024>>>(
-    N, sample_step, atom.heat_per_atom.data(), heat_all.data());
+    N, sample_step, atom.heat_per_atom.data(), heat_all_.data());
   GPU_CHECK_KERNEL
 
   if (output_flag) {
-    const int num = NUM_OF_HEAT_COMPONENTS * output_interval;
+    const int num = NUM_OF_HEAT_COMPONENTS * output_interval_;
     std::vector<double> heat_cpu(num);
-    heat_all.copy_to_host(heat_cpu.data());
+    heat_all_.copy_to_host(heat_cpu.data());
     double kappa[NUM_OF_HEAT_COMPONENTS];
     for (int n = 0; n < NUM_OF_HEAT_COMPONENTS; n++) {
       kappa[n] = 0.0;
     }
-    for (int m = 0; m < output_interval; m++) {
+    for (int m = 0; m < output_interval_; m++) {
       for (int n = 0; n < NUM_OF_HEAT_COMPONENTS; n++) {
         kappa[n] += heat_cpu[m * NUM_OF_HEAT_COMPONENTS + n];
       }
     }
-    double factor = KAPPA_UNIT_CONVERSION / output_interval;
-    factor /= (box.get_volume() * integrate.get_temperature2() * fe);
+    double factor = KAPPA_UNIT_CONVERSION / output_interval_;
+    factor /= (box.get_volume() * integrate.get_temperature2() * fe_);
 
     FILE* fid = fopen("kappa.out", "a");
     for (int n = 0; n < NUM_OF_HEAT_COMPONENTS; n++) {
@@ -150,7 +156,7 @@ void HNEMD::end_of_step(
 void HNEMD::post_run(
   const int number_of_steps, const double time_step, Integrate& integrate, Atom& atom, Box& box)
 {
-  compute = 0;
+  compute_ = 0;
 }
 
 HNEMD::HNEMD(const std::vector<std::string>& tokens)
@@ -162,7 +168,7 @@ HNEMD::HNEMD(const std::vector<std::string>& tokens)
 void HNEMD::parse(const std::vector<std::string>& tokens)
 {
   const int num_param = tokens.size();
-  compute = 1;
+  compute_ = 1;
 
   printf("Compute thermal conductivity using the HNEMD method.\n");
 
@@ -170,29 +176,29 @@ void HNEMD::parse(const std::vector<std::string>& tokens)
     PRINT_INPUT_ERROR("compute_hnemd should have 4 parameters.\n");
   }
 
-  if (!is_valid_int(tokens[1], &output_interval)) {
+  if (!is_valid_int(tokens[1], &output_interval_)) {
     PRINT_INPUT_ERROR("output_interval for HNEMD should be an integer number.\n");
   }
-  printf("    output_interval = %d\n", output_interval);
-  if (output_interval < 1) {
+  printf("    output_interval = %d\n", output_interval_);
+  if (output_interval_ < 1) {
     PRINT_INPUT_ERROR("output_interval for HNEMD should be larger than 0.\n");
   }
-  if (!is_valid_real(tokens[2], &fe_x)) {
+  if (!is_valid_real(tokens[2], &fe_x_)) {
     PRINT_INPUT_ERROR("fe_x for HNEMD should be a real number.\n");
   }
-  printf("    fe_x = %g /A\n", fe_x);
-  if (!is_valid_real(tokens[3], &fe_y)) {
+  printf("    fe_x = %g /A\n", fe_x_);
+  if (!is_valid_real(tokens[3], &fe_y_)) {
     PRINT_INPUT_ERROR("fe_y for HNEMD should be a real number.\n");
   }
-  printf("    fe_y = %g /A\n", fe_y);
-  if (!is_valid_real(tokens[4], &fe_z)) {
+  printf("    fe_y = %g /A\n", fe_y_);
+  if (!is_valid_real(tokens[4], &fe_z_)) {
     PRINT_INPUT_ERROR("fe_z for HNEMD should be a real number.\n");
   }
-  printf("    fe_z = %g /A\n", fe_z);
+  printf("    fe_z = %g /A\n", fe_z_);
 
   // magnitude of the vector
-  fe = fe_x * fe_x;
-  fe += fe_y * fe_y;
-  fe += fe_z * fe_z;
-  fe = sqrt(fe);
+  fe_ = fe_x_ * fe_x_;
+  fe_ += fe_y_ * fe_y_;
+  fe_ += fe_z_ * fe_z_;
+  fe_ = sqrt(fe_);
 }

@@ -23,18 +23,6 @@
 class Compute : public Action
 {
 public:
-  int compute_temperature = 0;
-  int compute_potential = 0;
-  int compute_force = 0;
-  int compute_virial = 0;
-  int compute_jp = 0;
-  int compute_jk = 0;
-  int compute_momentum = 0;
-
-  int sample_interval = 1;
-  int output_interval = 1;
-  int grouping_method = 0;
-
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -63,9 +51,22 @@ public:
     Box& box) override;
 
   Compute(const std::vector<std::string>& tokens, const std::vector<Group>& group);
-  void parse(const std::vector<std::string>& tokens, const std::vector<Group>& group);
 
 private:
+  void parse(const std::vector<std::string>& tokens, const std::vector<Group>& group);
+
+  int compute_temperature_ = 0;
+  int compute_potential_ = 0;
+  int compute_force_ = 0;
+  int compute_virial_ = 0;
+  int compute_jp_ = 0;
+  int compute_jk_ = 0;
+  int compute_momentum_ = 0;
+
+  int sample_interval_ = 1;
+  int output_interval_ = 1;
+  int grouping_method_ = 0;
+
   FILE* fid_;
 
   std::vector<double> cpu_group_sum_;

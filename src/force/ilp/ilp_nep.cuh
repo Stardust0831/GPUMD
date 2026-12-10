@@ -30,22 +30,6 @@
 #define MAX_ILP_NEIGHBOR_TMD 6       // neighs to calc normal
 #define MAX_BIG_ILP_NEIGHBOR_CBN 128
 
-// this nep data struct is just for ILP+NEP potential
-struct NEP_Data_ {
-  GPU_Vector<float> f12x; // 3-body or manybody partial forces
-  GPU_Vector<float> f12y; // 3-body or manybody partial forces
-  GPU_Vector<float> f12z; // 3-body or manybody partial forces
-  GPU_Vector<float> Fp;
-  GPU_Vector<float> sum_fxyz;
-  GPU_Vector<int> NN_radial;  // radial neighbor list
-  GPU_Vector<int> NL_radial;  // radial neighbor list
-  GPU_Vector<int> NN_angular; // angular neighbor list
-  GPU_Vector<int> NL_angular; // angular neighbor list
-  GPU_Vector<char> para_buffer_gpu;
-  std::vector<int> cpu_NN_radial;
-  std::vector<int> cpu_NN_angular;
-};
-
 struct ILP_Para {
   float rcutsq_ilp[MAX_TYPE_ILP_NEP][MAX_TYPE_ILP_NEP];
   float d[MAX_TYPE_ILP_NEP][MAX_TYPE_ILP_NEP];
@@ -58,21 +42,6 @@ struct ILP_Para {
   float delta2inv[MAX_TYPE_ILP_NEP][MAX_TYPE_ILP_NEP];   // 1 / delta ^ 2
   float S[MAX_TYPE_ILP_NEP][MAX_TYPE_ILP_NEP];           // scale
   float rcut_global[MAX_TYPE_ILP_NEP][MAX_TYPE_ILP_NEP]; // scale
-};
-
-struct ILP_Data {
-  GPU_Vector<int> NN, NL;
-  GPU_Vector<int> reduce_NL;
-  GPU_Vector<int> ilp_NN, ilp_NL;
-  GPU_Vector<int> cell_count;
-  GPU_Vector<int> cell_count_sum;
-  GPU_Vector<int> cell_contents;
-  GPU_Vector<float> f12x;
-  GPU_Vector<float> f12y;
-  GPU_Vector<float> f12z;
-  GPU_Vector<float> f12x_ilp_neigh;
-  GPU_Vector<float> f12y_ilp_neigh;
-  GPU_Vector<float> f12z_ilp_neigh;
 };
 
 // define paramb memory location
@@ -121,6 +90,51 @@ struct ILP_Data {
 class ILP_NEP : public Potential
 {
 public:
+  ILP_NEP(FILE*, FILE*, int, int);
+  virtual ~ILP_NEP(void);
+  void compute(
+    const int number_of_atoms,
+    Box& box,
+    const GPU_Vector<int>& type,
+    const GPU_Vector<double>& position,
+    GPU_Vector<double>& potential,
+    GPU_Vector<double>& force,
+    GPU_Vector<double>& virial,
+    const std::vector<Group>& group,
+    const float) override;
+
+private:
+  // this nep data struct is just for ILP+NEP potential
+  struct NEP_Data_ {
+    GPU_Vector<float> f12x; // 3-body or manybody partial forces
+    GPU_Vector<float> f12y; // 3-body or manybody partial forces
+    GPU_Vector<float> f12z; // 3-body or manybody partial forces
+    GPU_Vector<float> Fp;
+    GPU_Vector<float> sum_fxyz;
+    GPU_Vector<int> NN_radial;  // radial neighbor list
+    GPU_Vector<int> NL_radial;  // radial neighbor list
+    GPU_Vector<int> NN_angular; // angular neighbor list
+    GPU_Vector<int> NL_angular; // angular neighbor list
+    GPU_Vector<char> para_buffer_gpu;
+    std::vector<int> cpu_NN_radial;
+    std::vector<int> cpu_NN_angular;
+  };
+
+  struct ILP_Data {
+    GPU_Vector<int> NN, NL;
+    GPU_Vector<int> reduce_NL;
+    GPU_Vector<int> ilp_NN, ilp_NL;
+    GPU_Vector<int> cell_count;
+    GPU_Vector<int> cell_count_sum;
+    GPU_Vector<int> cell_contents;
+    GPU_Vector<float> f12x;
+    GPU_Vector<float> f12y;
+    GPU_Vector<float> f12z;
+    GPU_Vector<float> f12x_ilp_neigh;
+    GPU_Vector<float> f12y_ilp_neigh;
+    GPU_Vector<float> f12z_ilp_neigh;
+  };
+
   struct ParaMB {
     int version = 4; // NEP version
     int model_type =
@@ -157,24 +171,9 @@ public:
     int num_para_ann = 0; // number of parameters for the ANN part
   };
 
-  ILP_NEP(FILE*, FILE*, int, int);
-  virtual ~ILP_NEP(void);
-  void compute(
-    const int number_of_atoms,
-    Box& box,
-    const GPU_Vector<int>& type,
-    const GPU_Vector<double>& position,
-    GPU_Vector<double>& potential,
-    GPU_Vector<double>& force,
-    GPU_Vector<double>& virial,
-    const std::vector<Group>& group,
-    const float) override;
-
-protected:
   ILP_Para ilp_para_;
   ILP_Data ilp_data_;
 
-private:
   GPU_Exclusive_Scan cell_scan_;
   int num_nep_ = 0;           // number of NEP file
   int max_MN_angular_ = 0;    // max of parambs_[i].MN_angular

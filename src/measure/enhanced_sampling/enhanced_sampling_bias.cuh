@@ -19,12 +19,6 @@
 class EnhancedSamplingBias
 {
 public:
-  EnhancedSamplingBias(
-    const std::string& name, const std::string& argument_name, const int argument_index)
-    : name_(name), argument_name_(argument_name), argument_index_(argument_index)
-  {
-  }
-
   virtual ~EnhancedSamplingBias() {}
 
   const std::string& get_name() const { return name_; }
@@ -38,6 +32,13 @@ public:
     double* g_bias_derivative) = 0;
 
   virtual void update(const int step, const double time) {}
+
+protected:
+  EnhancedSamplingBias(
+    const std::string& name, const std::string& argument_name, const int argument_index)
+    : name_(name), argument_name_(argument_name), argument_index_(argument_index)
+  {
+  }
 
 private:
   std::string name_;

@@ -24,15 +24,8 @@ class NEP_Neighbor;
 struct NEP_Compiled_Evaluation {
   NEP_Compile library;
   NEP_Compiled_Kernels common;
-  using AnnNepFunction =
-    void (*)(int, const int*, const float*, const float*, const float*, double*, float*);
-  using AnnTemperatureFunction =
-    void (*)(int, const int*, const float*, float*, const float*, const float*, double*, float*);
-  NEP_Compiled_Function<AnnNepFunction> ann_nep_;
-  NEP_Compiled_Function<AnnTemperatureFunction> ann_temperature_;
-  bool valid = false;
   explicit NEP_Compiled_Evaluation(const NEP_Compile_Config& config);
-  bool is_valid() const { return valid; }
+  bool is_valid() const { return valid_; }
   void launch_ann(
     int N,
     const int* type,
@@ -81,6 +74,15 @@ struct NEP_Compiled_Evaluation {
     float* fy,
     float* fz,
     float* virial);
+
+private:
+  using AnnNepFunction =
+    void (*)(int, const int*, const float*, const float*, const float*, double*, float*);
+  using AnnTemperatureFunction =
+    void (*)(int, const int*, const float*, float*, const float*, const float*, double*, float*);
+  NEP_Compiled_Function<AnnNepFunction> ann_nep_;
+  NEP_Compiled_Function<AnnTemperatureFunction> ann_temperature_;
+  bool valid_ = false;
 };
 
 struct NEP_Descriptor_Parameters {

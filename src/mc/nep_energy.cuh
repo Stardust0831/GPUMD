@@ -71,8 +71,6 @@ public:
   };
 
   ParaMB paramb;
-  ANN annmb;
-  ZBL zbl;
 
   NEP_Energy(void);
   ~NEP_Energy(void);
@@ -93,6 +91,8 @@ public:
     float* g_pe);
 
 private:
+  ANN annmb_;
+  ZBL zbl_;
   GPU_Vector<float> nep_parameters_; // parameters to be optimized
   void update_potential(float* parameters, ANN& ann);
 };

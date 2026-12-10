@@ -54,7 +54,7 @@ void Dataset::find_Na()
   Na_sum_cpu.resize(Nc);
 
   N = 0;
-  max_Na = 0;
+  max_Na_ = 0;
   for (int nc = 0; nc < Nc; ++nc) {
     Na_cpu[nc] = structures[nc].num_atom;
     Na_sum_cpu[nc] = 0;
@@ -62,8 +62,8 @@ void Dataset::find_Na()
 
   for (int nc = 0; nc < Nc; ++nc) {
     N += structures[nc].num_atom;
-    if (structures[nc].num_atom > max_Na) {
-      max_Na = structures[nc].num_atom;
+    if (structures[nc].num_atom > max_Na_) {
+      max_Na_ = structures[nc].num_atom;
     }
   }
 
@@ -72,7 +72,7 @@ void Dataset::find_Na()
   }
 
   printf("Total number of atoms = %d.\n", N);
-  printf("Number of atoms in the largest configuration = %d.\n", max_Na);
+  printf("Number of atoms in the largest configuration = %d.\n", max_Na_);
 
   Na.resize(Nc);
   Na_sum.resize(Nc);
@@ -97,7 +97,7 @@ void Dataset::initialize_gpu_data(NEP_Parameters& para)
   force_cpu.resize(N * 3);
   weight_cpu.resize(Nc);
   energy_ref_cpu.resize(Nc);
-  energy_weight_cpu.resize(Nc);
+  energy_weight_cpu_.resize(Nc);
   virial_ref_cpu.resize(Nc * 6);
   force_ref_cpu.resize(N * 3);
   std::vector<float> force_weight_cpu(N);
@@ -106,7 +106,7 @@ void Dataset::initialize_gpu_data(NEP_Parameters& para)
     pbc_cpu[n] = structures[n].pbc;
     weight_cpu[n] = structures[n].weight;
     energy_ref_cpu[n] = structures[n].energy;
-    energy_weight_cpu[n] = structures[n].energy_weight;
+    energy_weight_cpu_[n] = structures[n].energy_weight;
     for (int k = 0; k < 6; ++k) {
       virial_ref_cpu[k * Nc + n] = structures[n].virial[k];
     }
@@ -132,16 +132,16 @@ void Dataset::initialize_gpu_data(NEP_Parameters& para)
     }
   }
 
-  energy_ref_gpu.resize(Nc);
-  energy_weight_gpu.resize(Nc);
+  energy_ref_gpu_.resize(Nc);
+  energy_weight_gpu_.resize(Nc);
   virial_ref_gpu.resize(Nc * 6);
-  force_ref_gpu.resize(N * 3);
-  force_weight_gpu.resize(N);
+  force_ref_gpu_.resize(N * 3);
+  force_weight_gpu_.resize(N);
   set_energy_reference(para.energy_reference);
-  energy_weight_gpu.copy_from_host(energy_weight_cpu.data());
+  energy_weight_gpu_.copy_from_host(energy_weight_cpu_.data());
   virial_ref_gpu.copy_from_host(virial_ref_cpu.data());
-  force_ref_gpu.copy_from_host(force_ref_cpu.data());
-  force_weight_gpu.copy_from_host(force_weight_cpu.data());
+  force_ref_gpu_.copy_from_host(force_ref_cpu.data());
+  force_weight_gpu_.copy_from_host(force_weight_cpu.data());
 
   box.resize(Nc * 18);
   box_original.resize(Nc * 9);
@@ -168,7 +168,7 @@ void Dataset::set_energy_reference(const std::vector<double>& reference)
       PRINT_INPUT_ERROR("Shifted reference energy is outside the double range.");
     }
   }
-  energy_ref_gpu.copy_from_host(residual_energy.data());
+  energy_ref_gpu_.copy_from_host(residual_energy.data());
 }
 
 static __global__ void gpu_find_neighbor_number(
@@ -488,8 +488,8 @@ void Dataset::construct(
   CHECK(gpuSetDevice(device_id));
   copy_structures(structures_input, n1, n2);
   find_has_type(para);
-  energy_error_cpu.resize(Nc);
-  energy_error_gpu.resize(Nc);
+  energy_error_cpu_.resize(Nc);
+  energy_error_gpu_.resize(Nc);
   error_cpu.resize(Nc);
   error_gpu.resize(Nc);
 
@@ -560,13 +560,13 @@ Dataset::get_rmse_force(NEP_Parameters& para, const bool use_weight, int device_
     para.force_delta,
     Na.data(),
     Na_sum.data(),
-    force_weight_gpu.data(),
+    force_weight_gpu_.data(),
     force.data(),
     force.data() + N,
     force.data() + N * 2,
-    force_ref_gpu.data(),
-    force_ref_gpu.data() + N,
-    force_ref_gpu.data() + N * 2,
+    force_ref_gpu_.data(),
+    force_ref_gpu_.data() + N,
+    force_ref_gpu_.data() + N * 2,
     error_gpu.data());
   int mem = sizeof(float) * Nc;
   CHECK(gpuMemcpy(error_cpu.data(), error_gpu.data(), mem, gpuMemcpyDeviceToHost));
@@ -678,14 +678,15 @@ std::vector<double> Dataset::get_rmse_energy(
       Na.data(),
       Na_sum.data(),
       energy.data(),
-      energy_ref_gpu.data(),
-      energy_weight_gpu.data(),
-      energy_error_gpu.data());
-    CHECK(gpuMemcpy(energy_error_cpu.data(), energy_error_gpu.data(), mem, gpuMemcpyDeviceToHost));
+      energy_ref_gpu_.data(),
+      energy_weight_gpu_.data(),
+      energy_error_gpu_.data());
+    CHECK(
+      gpuMemcpy(energy_error_cpu_.data(), energy_error_gpu_.data(), mem, gpuMemcpyDeviceToHost));
     double Nc_with_weight = 0.0;
     for (int n = 0; n < Nc; ++n) {
-      Nc_with_weight += energy_weight_cpu[n];
-      energy_shift_per_structure += energy_error_cpu[n];
+      Nc_with_weight += energy_weight_cpu_[n];
+      energy_shift_per_structure += energy_error_cpu_[n];
     }
     if (Nc_with_weight > 0.0) {
       energy_shift_per_structure /= Nc_with_weight;
@@ -697,15 +698,15 @@ std::vector<double> Dataset::get_rmse_energy(
     Na.data(),
     Na_sum.data(),
     energy.data(),
-    energy_ref_gpu.data(),
-    energy_weight_gpu.data(),
-    energy_error_gpu.data());
-  CHECK(gpuMemcpy(energy_error_cpu.data(), energy_error_gpu.data(), mem, gpuMemcpyDeviceToHost));
+    energy_ref_gpu_.data(),
+    energy_weight_gpu_.data(),
+    energy_error_gpu_.data());
+  CHECK(gpuMemcpy(energy_error_cpu_.data(), energy_error_gpu_.data(), mem, gpuMemcpyDeviceToHost));
 
   std::vector<double> rmse_array(para.num_types + 1, 0.0);
   std::vector<int> count_array(para.num_types + 1, 0);
   for (int n = 0; n < Nc; ++n) {
-    double rmse_temp = energy_error_cpu[n];
+    double rmse_temp = energy_error_cpu_[n];
     if (use_weight) {
       rmse_temp *= double(weight_cpu[n]) * weight_cpu[n];
     }

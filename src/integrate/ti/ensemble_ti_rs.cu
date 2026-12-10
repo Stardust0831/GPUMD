@@ -85,7 +85,7 @@ Ensemble_TI_RS::Ensemble_TI_RS(const std::vector<std::string>& tokens)
       if (!is_valid_real(tokens[i + 2], &t_max_))
         PRINT_INPUT_ERROR("Wrong inputs for t_max keyword.");
       t_stop = t_start;
-      t_target = t_start;
+      t_target_ = t_start;
       i += 3;
     } else if (tokens[i] == "iso" || tokens[i] == "aniso" || tokens[i] == "tri") {
       if (i + 1 >= num_params)

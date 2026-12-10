@@ -28,7 +28,6 @@ class Dump_Observer : public Action
 {
 public:
   Dump_Observer(const std::vector<std::string>& tokens);
-  void parse(const std::vector<std::string>& tokens);
   PotentialMode get_mode() const { return mode_; }
   void pre_run(
     const int number_of_steps,
@@ -58,6 +57,8 @@ public:
     Box& box) override;
 
 private:
+  void parse(const std::vector<std::string>& tokens);
+
   int dump_interval_thermo_ = 1;
   int dump_interval_exyz_ = 1;
   int has_velocity_ = 0;

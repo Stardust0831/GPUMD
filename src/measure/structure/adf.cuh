@@ -26,13 +26,7 @@ class Atom;
 
 class ADF : public Action
 {
-
 public:
-  bool compute_ = false;
-  bool global_ = true; // global ADF or local triple ADF
-  int adf_bins_ = 30;
-  int num_interval_ = 100;
-
   ADF(const std::vector<std::string>& tokens, Box& box, const int number_of_types);
 
   void pre_run(
@@ -62,9 +56,14 @@ public:
     Atom& atom,
     Box& box) override;
 
+private:
   void parse(const std::vector<std::string>& tokens, Box& box, const int number_of_types);
 
-private:
+  bool compute_ = false;
+  bool global_ = true; // global ADF or local triple ADF
+  int adf_bins_ = 30;
+  int num_interval_ = 100;
+
   FILE* fid_;
   int num_atoms_;
   int num_triples_ = 0;

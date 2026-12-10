@@ -29,12 +29,6 @@ struct ProjectionView {
   const int* paths;
 
   template <bool CandidateWeights>
-  __device__ __forceinline__ static int term_index(int begin, int j, int c, int channels)
-  {
-    return begin + (CandidateWeights ? j : j * channels + c) * SpinProjection::width;
-  }
-
-  template <bool CandidateWeights>
   __device__ __forceinline__ ProjectionTerm
   term(ProjectionRow row, int j, int c, int channels, const float* weights) const
   {
@@ -70,63 +64,83 @@ struct ProjectionView {
     visit(CandidateWeights ? m : (m / width * channels + c) * width + m % width);
     return m;
   }
+
+private:
+  template <bool CandidateWeights>
+  __device__ __forceinline__ static int term_index(int begin, int j, int c, int channels)
+  {
+    return begin + (CandidateWeights ? j : j * channels + c) * SpinProjection::width;
+  }
 };
 #ifndef __CUDACC_RTC__
 struct ProjectionStorage {
-  GPU_Vector<ProjectionRow> rows;
-  GPU_Vector<ProjectionTerm> terms;
-  GPU_Vector<float> neighbor_weights;
+private:
+  GPU_Vector<ProjectionRow> rows_;
+  GPU_Vector<ProjectionTerm> terms_;
+  GPU_Vector<float> neighbor_weights_;
+
+public:
   GPU_Vector<int> paths;
-  bool has_pairs = false;
-  bool single_term_rows = false;
 
   void initialize(const Layout& layout, const float* weights, bool transpose, bool paired = false)
   {
     SpinProjection projection(layout, weights, transpose, paired);
-    has_pairs = paired;
-    single_term_rows =
+    has_pairs_ = paired;
+    single_term_rows_ =
       paired &&
       std::all_of(projection.rows.begin(), projection.rows.end(), [](const ProjectionRow& row) {
         return row.count == 1;
       });
-    if (!single_term_rows) {
-      rows.resize(projection.rows.size());
-      rows.copy_from_host(projection.rows.data());
+    if (!single_term_rows_) {
+      rows_.resize(projection.rows.size());
+      rows_.copy_from_host(projection.rows.data());
     }
-    terms.resize(projection.packed.size());
-    terms.copy_from_host(projection.packed.data());
+    terms_.resize(projection.packed.size());
+    terms_.copy_from_host(projection.packed.data());
     if (!projection.paths.empty()) {
       paths.resize(projection.paths.size());
       paths.copy_from_host(projection.paths.data());
     }
     if (paired) {
-      neighbor_weights.resize(projection.neighbor_weights.size());
-      neighbor_weights.copy_from_host(projection.neighbor_weights.data());
+      neighbor_weights_.resize(projection.neighbor_weights.size());
+      neighbor_weights_.copy_from_host(projection.neighbor_weights.data());
     }
   }
 
-  bool paired() const { return has_pairs; }
+  bool paired() const { return has_pairs_; }
 
   ProjectionView view() const
   {
     // Equally sized one-term rows stay in their original order and need no index table.
     return {
-      single_term_rows ? nullptr : rows.data(),
-      terms.data(),
-      has_pairs ? neighbor_weights.data() : nullptr,
+      single_term_rows_ ? nullptr : rows_.data(),
+      terms_.data(),
+      has_pairs_ ? neighbor_weights_.data() : nullptr,
       paths.size() ? paths.data() : nullptr};
   }
+
+private:
+  bool has_pairs_ = false;
+  bool single_term_rows_ = false;
 };
 
 struct Storage {
-  GPU_Vector<Primitive> primitives;
-  GPU_Vector<Sector> sectors;
-  GPU_Vector<Term> terms;
+private:
+  GPU_Vector<Primitive> primitives_;
+  GPU_Vector<Sector> sectors_;
+  GPU_Vector<Term> terms_;
+
+public:
   GPU_Vector<int> adjoint_order;
   ProjectionStorage forward, transpose;
-  GPU_Vector<Center> centers;
-  GPU_Vector<Harmonic> harmonic_data;
+
+private:
+  GPU_Vector<Center> centers_;
+  GPU_Vector<Harmonic> harmonic_data_;
+
+public:
   View view{};
+
   void initialize(
     int c,
     int l,
@@ -143,12 +157,12 @@ struct Storage {
       fixed_weights && compact_fused_rows(adjoint_lanes, elements, c > 1) &&
       layout.terms.size() <= size_t(2 * elements))
       paired = false;
-    primitives.resize(layout.primitives.size());
-    primitives.copy_from_host(layout.primitives.data());
-    sectors.resize(layout.sectors.size());
-    sectors.copy_from_host(layout.sectors.data());
-    terms.resize(layout.terms.size());
-    terms.copy_from_host(layout.terms.data());
+    primitives_.resize(layout.primitives.size());
+    primitives_.copy_from_host(layout.primitives.data());
+    sectors_.resize(layout.sectors.size());
+    sectors_.copy_from_host(layout.sectors.data());
+    terms_.resize(layout.terms.size());
+    terms_.copy_from_host(layout.terms.data());
     if (!paired && adjoint_lanes > 1 && adjoint_lanes != SpinProjection::width) {
       // Offsets followed by term indices. Each geometry row has one writer, in model order.
       std::vector<int> order(adjoint_lanes + 1);
@@ -166,12 +180,12 @@ struct Storage {
       forward.initialize(layout, fixed_weights, false);
     if (paired || adjoint_lanes == SpinProjection::width)
       transpose.initialize(layout, fixed_weights, true, paired);
-    centers.resize(layout.centers.size());
+    centers_.resize(layout.centers.size());
     if (!layout.centers.empty())
-      centers.copy_from_host(layout.centers.data());
+      centers_.copy_from_host(layout.centers.data());
     const int count = sizeof(harmonics) / sizeof(harmonics[0]);
-    harmonic_data.resize(count);
-    harmonic_data.copy_from_host(harmonics);
+    harmonic_data_.resize(count);
+    harmonic_data_.copy_from_host(harmonics);
     view = {
       c,
       s,
@@ -185,11 +199,11 @@ struct Storage {
       layout.path_count,
       layout.local_count,
       layout.dimension,
-      primitives.data(),
-      sectors.data(),
-      terms.data(),
-      centers.data(),
-      harmonic_data.data(),
+      primitives_.data(),
+      sectors_.data(),
+      terms_.data(),
+      centers_.data(),
+      harmonic_data_.data(),
       count};
   }
 };

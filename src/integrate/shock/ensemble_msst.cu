@@ -109,15 +109,15 @@ Ensemble_MSST::Ensemble_MSST(const std::vector<std::string>& tokens)
     PRINT_INPUT_ERROR("ensemble msst requires a direction and a shock velocity.");
   }
   if (tokens[2] == "x") {
-    shock_direction = 0;
+    shock_direction_ = 0;
   } else if (tokens[2] == "y") {
-    shock_direction = 1;
+    shock_direction_ = 1;
   } else if (tokens[2] == "z") {
-    shock_direction = 2;
+    shock_direction_ = 2;
   } else {
     PRINT_INPUT_ERROR("Shock direction should be x or y or z.");
   }
-  if (!is_valid_real(tokens[3], &vs))
+  if (!is_valid_real(tokens[3], &vs_))
     PRINT_INPUT_ERROR("Invalid shock velocity value.");
 
   int i = 4;
@@ -125,42 +125,42 @@ Ensemble_MSST::Ensemble_MSST(const std::vector<std::string>& tokens)
     if (tokens[i] == "qmass") {
       if (i + 1 >= num_params)
         PRINT_INPUT_ERROR("Missing value for qmass keyword.");
-      if (!is_valid_real(tokens[i + 1], &qmass))
+      if (!is_valid_real(tokens[i + 1], &qmass_))
         PRINT_INPUT_ERROR("Invalid qmass value.");
       i += 2;
     } else if (tokens[i] == "mu") {
       if (i + 1 >= num_params)
         PRINT_INPUT_ERROR("Missing value for mu keyword.");
-      if (!is_valid_real(tokens[i + 1], &mu))
+      if (!is_valid_real(tokens[i + 1], &mu_))
         PRINT_INPUT_ERROR("Invalid mu value.");
       i += 2;
     } else if (tokens[i] == "tscale") {
       if (i + 1 >= num_params)
         PRINT_INPUT_ERROR("Missing value for tscale keyword.");
-      if (!is_valid_real(tokens[i + 1], &tscale))
+      if (!is_valid_real(tokens[i + 1], &tscale_))
         PRINT_INPUT_ERROR("Invalid tscale value.");
       i += 2;
     } else if (tokens[i] == "p0") {
       if (i + 1 >= num_params)
         PRINT_INPUT_ERROR("Missing value for p0 keyword.");
-      if (!is_valid_real(tokens[i + 1], &p0))
+      if (!is_valid_real(tokens[i + 1], &p0_))
         PRINT_INPUT_ERROR("Invalid p0 value.");
-      p0 /= PRESSURE_UNIT_CONVERSION;
-      p0_given = true;
+      p0_ /= PRESSURE_UNIT_CONVERSION;
+      p0_given_ = true;
       i += 2;
     } else if (tokens[i] == "v0") {
       if (i + 1 >= num_params)
         PRINT_INPUT_ERROR("Missing value for v0 keyword.");
-      if (!is_valid_real(tokens[i + 1], &v0))
+      if (!is_valid_real(tokens[i + 1], &v0_))
         PRINT_INPUT_ERROR("Invalid v0 value.");
-      v0_given = true;
+      v0_given_ = true;
       i += 2;
     } else if (tokens[i] == "e0") {
       if (i + 1 >= num_params)
         PRINT_INPUT_ERROR("Missing value for e0 keyword.");
-      if (!is_valid_real(tokens[i + 1], &e0))
+      if (!is_valid_real(tokens[i + 1], &e0_))
         PRINT_INPUT_ERROR("Invalid e0 value.");
-      e0_given = true;
+      e0_given_ = true;
       i += 2;
     } else {
       PRINT_INPUT_ERROR("Wrong input parameters.");
@@ -169,13 +169,13 @@ Ensemble_MSST::Ensemble_MSST(const std::vector<std::string>& tokens)
 
   printf(
     "Performing MSST simulation in direction %d with shock velocity = %f, qmass = %f, mu = %f\n",
-    shock_direction,
-    vs,
-    qmass,
-    mu);
-  vs *= 0.01;
-  vs *= TIME_UNIT_CONVERSION;
-  gpu_vsum.resize(1);
+    shock_direction_,
+    vs_,
+    qmass_,
+    mu_);
+  vs_ *= 0.01;
+  vs_ *= TIME_UNIT_CONVERSION;
+  gpu_vsum_.resize(1);
 }
 
 void Ensemble_MSST::find_thermo(
@@ -189,62 +189,62 @@ void Ensemble_MSST::find_thermo(
     atom.velocity_per_atom,
     atom.virial_per_atom,
     thermo);
-  thermo.copy_to_host(thermo_cpu.data());
-  ke = 1.5 * kB * N * thermo_cpu[0];
-  etotal = ke + thermo_cpu[1];
-  vol = box.get_volume();
-  p_current = thermo_cpu[shock_direction + 2];
+  thermo.copy_to_host(thermo_cpu_.data());
+  ke_ = 1.5 * kB_ * N_ * thermo_cpu_[0];
+  etotal_ = ke_ + thermo_cpu_[1];
+  vol_ = box.get_volume();
+  p_current_ = thermo_cpu_[shock_direction_ + 2];
 }
 
 void Ensemble_MSST::init(
   const Box& box, const std::vector<Group>& group, Atom& atom, GPU_Vector<double>& thermo)
 {
   if (
-    (shock_direction == 0 && !(box.cpu_h[3] == 0 && box.cpu_h[6] == 0)) ||
-    (shock_direction == 1 && !(box.cpu_h[1] == 0 && box.cpu_h[7] == 0)) ||
-    (shock_direction == 2 && !(box.cpu_h[2] == 0 && box.cpu_h[5] == 0)))
+    (shock_direction_ == 0 && !(box.cpu_h[3] == 0 && box.cpu_h[6] == 0)) ||
+    (shock_direction_ == 1 && !(box.cpu_h[1] == 0 && box.cpu_h[7] == 0)) ||
+    (shock_direction_ == 2 && !(box.cpu_h[2] == 0 && box.cpu_h[5] == 0)))
     PRINT_INPUT_ERROR("You are using a trilinic box. The axis in the shock direction must be "
                       "perpendicular to the plane.\n");
 
-  N = atom.number_of_atoms;
-  dthalf = initial_time_step / 2;
-  thermo_cpu.resize(thermo.size());
-  gpu_v_backup.resize(atom.cpu_velocity_per_atom.size());
+  N_ = atom.number_of_atoms;
+  dthalf_ = initial_time_step_ / 2;
+  thermo_cpu_.resize(thermo.size());
+  gpu_v_backup_.resize(atom.cpu_velocity_per_atom.size());
   find_thermo(box, group, atom, thermo);
-  if (!v0_given)
-    v0 = vol;
-  if (!e0_given)
-    e0 = etotal;
-  if (!p0_given)
-    p0 = p_current;
-  printf("    MSST V0: %g A^3, E0: %g eV, P0: %g GPa\n", v0, e0, p0 * PRESSURE_UNIT_CONVERSION);
+  if (!v0_given_)
+    v0_ = vol_;
+  if (!e0_given_)
+    e0_ = etotal_;
+  if (!p0_given_)
+    p0_ = p_current_;
+  printf("    MSST V0: %g A^3, E0: %g eV, P0: %g GPa\n", v0_, e0_, p0_ * PRESSURE_UNIT_CONVERSION);
 
   // compute total mass
   for (int i = 0; i < atom.cpu_mass.size(); i++)
-    total_mass += atom.cpu_mass[i];
+    total_mass_ += atom.cpu_mass[i];
 
-  omega = -sqrt(tscale * total_mass / qmass * ke);
+  omega_ = -sqrt(tscale_ * total_mass_ / qmass_ * ke_);
 
-  scale_velocity_global(sqrt(1.0 - tscale), atom.velocity_per_atom);
+  scale_velocity_global(sqrt(1.0 - tscale_), atom.velocity_per_atom);
 
-  printf("    Initial strain rate %f, reduce temperature by %f\n", omega / v0, tscale);
+  printf("    Initial strain rate %f, reduce temperature by %f\n", omega_ / v0_, tscale_);
 }
 
 void Ensemble_MSST::get_vsum(const Atom& atom)
 {
-  gpu_get_vsum<<<1, 1024>>>(N, atom.velocity_per_atom.data(), gpu_vsum.data());
+  gpu_get_vsum<<<1, 1024>>>(N_, atom.velocity_per_atom.data(), gpu_vsum_.data());
 }
 
 void Ensemble_MSST::remap(const double dilation, Box& box, Atom& atom)
 {
-  box.cpu_h[shock_direction * 4] *= dilation;
+  box.cpu_h[shock_direction_ * 4] *= dilation;
   box.get_inverse();
 
-  gpu_remap<<<(N - 1) / 128 + 1, 128>>>(
-    N,
+  gpu_remap<<<(N_ - 1) / 128 + 1, 128>>>(
+    N_,
     dilation,
-    atom.position_per_atom.data() + shock_direction * N,
-    atom.velocity_per_atom.data() + shock_direction * N);
+    atom.position_per_atom.data() + shock_direction_ * N_,
+    atom.velocity_per_atom.data() + shock_direction_ * N_);
   GPU_CHECK_KERNEL
 }
 
@@ -254,58 +254,59 @@ void Ensemble_MSST::get_conserved(
   find_thermo(box, group, atom, thermo);
 
   // compute msst energy
-  e_msst = 0.5 * qmass * omega * omega / total_mass;
-  e_msst -= 0.5 * total_mass * vs * vs * (1.0 - vol / v0) * (1.0 - vol / v0);
-  e_msst -= p0 * (v0 - vol);
+  e_msst_ = 0.5 * qmass_ * omega_ * omega_ / total_mass_;
+  e_msst_ -= 0.5 * total_mass_ * vs_ * vs_ * (1.0 - vol_ / v0_) * (1.0 - vol_ / v0_);
+  e_msst_ -= p0_ * (v0_ - vol_);
 
   // conserved quantity
-  e_conserved = etotal + e_msst;
+  e_conserved_ = etotal_ + e_msst_;
 
-  dhugo = (0.5 * (p_current + p0) * (v0 - vol)) + e0 - etotal;
-  dray = p_current - p0 - total_mass * vs * vs * (1.0 - vol / v0) / v0;
+  dhugo_ = (0.5 * (p_current_ + p0_) * (v0_ - vol_)) + e0_ - etotal_;
+  dray_ = p_current_ - p0_ - total_mass_ * vs_ * vs_ * (1.0 - vol_ / v0_) / v0_;
 
-  e_conserved /= N;
-  dhugo /= 3 * N * kB;
-  dray *= PRESSURE_UNIT_CONVERSION;
+  e_conserved_ /= N_;
+  dhugo_ /= 3 * N_ * kB_;
+  dray_ *= PRESSURE_UNIT_CONVERSION;
 }
 
 void Ensemble_MSST::get_omega()
 {
   // propagate the time derivative of the volume 1/2 step at fixed vol, r, rdot
-  double p_msst = vs * vs * total_mass * (v0 - vol) / (v0 * v0);
-  double A = total_mass * (p_current - p0 - p_msst) / qmass;
-  double B = total_mass * mu / (qmass * vol);
+  double p_msst = vs_ * vs_ * total_mass_ * (v0_ - vol_) / (v0_ * v0_);
+  double A = total_mass_ * (p_current_ - p0_ - p_msst) / qmass_;
+  double B = total_mass_ * mu_ / (qmass_ * vol_);
 
   // prevent blow-up of the volume
-  if (vol > v0 && A > 0.0)
+  if (vol_ > v0_ && A > 0.0)
     A = -A;
 
   // use Taylor expansion to avoid singularity at B = 0
-  if (B * dthalf > 1.0e-06)
-    omega = (omega + A * (exp(B * dthalf) - 1.0) / B) * exp(-B * dthalf);
+  if (B * dthalf_ > 1.0e-06)
+    omega_ = (omega_ + A * (exp(B * dthalf_) - 1.0) / B) * exp(-B * dthalf_);
   else
-    omega = omega + (A - B * omega) * dthalf + 0.5 * (B * B * omega - A * B) * dthalf * dthalf;
+    omega_ =
+      omega_ + (A - B * omega_) * dthalf_ + 0.5 * (B * B * omega_ - A * B) * dthalf_ * dthalf_;
 }
 
 void Ensemble_MSST::msst_v(Atom& atom)
 {
   // propagate particle velocities 1/2 step
-  gpu_msst_v<<<(N - 1) / 128 + 1, 128>>>(
-    N,
+  gpu_msst_v<<<(N_ - 1) / 128 + 1, 128>>>(
+    N_,
     atom.force_per_atom.data(),
     atom.velocity_per_atom.data(),
     atom.mass.data(),
-    mu,
-    shock_direction,
-    omega,
-    gpu_vsum.data(),
-    vol,
-    dthalf);
+    mu_,
+    shock_direction_,
+    omega_,
+    gpu_vsum_.data(),
+    vol_,
+    dthalf_);
 }
 
 void Ensemble_MSST::initialize_run(const double time_step, Atom&, Box&, const std::vector<Group>&)
 {
-  initial_time_step = time_step;
+  initial_time_step_ = time_step;
 }
 
 void Ensemble_MSST::initialize_before_first_step(
@@ -333,9 +334,9 @@ void Ensemble_MSST::compute1(
 
   get_vsum(atom);
   CHECK(gpuMemcpy(
-    gpu_v_backup.data(),
+    gpu_v_backup_.data(),
     atom.velocity_per_atom.data(),
-    sizeof(double) * gpu_v_backup.size(),
+    sizeof(double) * gpu_v_backup_.size(),
     gpuMemcpyDeviceToDevice));
 
   // propagate velocity sum 1/2 step by temporarily propagating the velocities
@@ -345,23 +346,23 @@ void Ensemble_MSST::compute1(
   // reset the velocities
   CHECK(gpuMemcpy(
     atom.velocity_per_atom.data(),
-    gpu_v_backup.data(),
-    sizeof(double) * gpu_v_backup.size(),
+    gpu_v_backup_.data(),
+    sizeof(double) * gpu_v_backup_.size(),
     gpuMemcpyDeviceToDevice));
 
   // propagate velocities 1/2 step using the new velocity sum
   msst_v(atom);
 
   // propagate the volume 1/2 step
-  double vol1 = vol + omega * dthalf;
+  double vol1 = vol_ + omega_ * dthalf_;
 
   // rescale positions and change box size
-  remap(vol1 / vol, box, atom);
+  remap(vol1 / vol_, box, atom);
 
-  velocity_verlet_x(initial_time_step, group, atom);
+  velocity_verlet_x(initial_time_step_, group, atom);
 
   // propagate the volume 1/2 step
-  double vol2 = vol1 + omega * dthalf;
+  double vol2 = vol1 + omega_ * dthalf_;
 
   // rescale positions and change box size
   remap(vol2 / vol1, box, atom);
@@ -372,9 +373,9 @@ void Ensemble_MSST::compute1(
   if (step == 0 || step % output_interval == 0) {
     printf(
       "    MSST conserved energy: %f eV/atom, dHugoniot: %f K, dRayleigh: %f GPa\n",
-      e_conserved,
-      dhugo,
-      dray);
+      e_conserved_,
+      dhugo_,
+      dray_);
   }
 }
 

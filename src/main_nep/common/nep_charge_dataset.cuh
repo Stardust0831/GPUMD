@@ -29,17 +29,19 @@ struct NEP_Charge_Labels {
 class NEP_Charge_Dataset
 {
 public:
-  GPU_Vector<float> charge;          // calculated charge in GPU
-  GPU_Vector<float> charge_shifted;  // shifted charge in GPU
-  GPU_Vector<float> bec;             // Born effective charge in GPU
-  std::vector<float> charge_cpu;     // calculated charge in CPU
-  std::vector<float> bec_cpu;        // calculated BEC in CPU
-  GPU_Vector<float> charge_ref_gpu;  // reference charge in GPU
-  GPU_Vector<float> bec_ref_gpu;     // reference BEC in GPU
-  std::vector<float> charge_ref_cpu; // reference charge in CPU
-  std::vector<float> bec_ref_cpu;    // reference BEC in CPU
+  GPU_Vector<float> charge;         // calculated charge in GPU
+  GPU_Vector<float> charge_shifted; // shifted charge in GPU
+  GPU_Vector<float> bec;            // Born effective charge in GPU
+  std::vector<float> charge_cpu;    // calculated charge in CPU
+  std::vector<float> bec_cpu;       // calculated BEC in CPU
+  GPU_Vector<float> charge_ref_gpu; // reference charge in GPU
 
-  std::vector<bool> has_bec;
+private:
+  GPU_Vector<float> bec_ref_gpu_;     // reference BEC in GPU
+  std::vector<float> charge_ref_cpu_; // reference charge in CPU
+
+public:
+  std::vector<float> bec_ref_cpu; // reference BEC in CPU
 
   const GPU_Vector<double>& slab_factor() const { return slab_factor_; }
 
@@ -48,6 +50,7 @@ public:
   std::vector<float> get_rmse_bec(NEP_Charge_Parameters& para, Dataset& dataset, int device_id);
 
 private:
+  std::vector<bool> has_bec_;
   GPU_Vector<double> slab_factor_; // 2*pi*k_e/V per slab; zero for other configurations
 };
 

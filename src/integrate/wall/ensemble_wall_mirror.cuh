@@ -55,9 +55,9 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
+private:
   void init(Box& box, Atom& atom);
 
-protected:
   double mirror_pos_left_;
   double vp_;
   std::vector<double> thermo_cpu_;

@@ -24,9 +24,13 @@ class Dataset
 public:
   int batch_index; // training batch index; -1 denotes the test set
   int device_id;
-  int Nc;               // number of configurations
-  int N;                // total number of atoms (sum of Na[])
-  int max_Na;           // number of atoms in the largest configuration
+  int Nc; // number of configurations
+  int N;  // total number of atoms (sum of Na[])
+
+private:
+  int max_Na_; // number of atoms in the largest configuration
+
+public:
   int max_NN_radial;    // radial neighbor list size
   int max_NN_angular;   // angular neighbor list size
   int total_NN_radial;  // total number of radial neighbors
@@ -56,20 +60,30 @@ public:
   std::vector<float> virial_cpu;  // calculated virial in CPU
   std::vector<float> force_cpu;   // calculated force in CPU
 
-  GPU_Vector<float> energy_weight_gpu;  // energy weight in GPU
-  GPU_Vector<double> energy_ref_gpu;    // reference energy in GPU
-  GPU_Vector<float> virial_ref_gpu;     // reference virial in GPU
-  GPU_Vector<float> force_ref_gpu;      // reference force in GPU
-  std::vector<float> energy_weight_cpu; // energy weight in CPU
-  std::vector<double> energy_ref_cpu;   // reference energy in CPU
-  std::vector<float> virial_ref_cpu;    // reference virial in CPU
-  std::vector<float> force_ref_cpu;     // reference force in CPU
-  std::vector<float> weight_cpu;        // configuration weight in CPU
+private:
+  GPU_Vector<float> energy_weight_gpu_; // energy weight in GPU
+  GPU_Vector<double> energy_ref_gpu_;   // reference energy in GPU
 
-  GPU_Vector<float> force_weight_gpu; // force weight for each atom (GPU)
+public:
+  GPU_Vector<float> virial_ref_gpu; // reference virial in GPU
 
-  std::vector<double> energy_error_cpu;
-  GPU_Vector<double> energy_error_gpu;
+private:
+  GPU_Vector<float> force_ref_gpu_;      // reference force in GPU
+  std::vector<float> energy_weight_cpu_; // energy weight in CPU
+
+public:
+  std::vector<double> energy_ref_cpu; // reference energy in CPU
+  std::vector<float> virial_ref_cpu;  // reference virial in CPU
+  std::vector<float> force_ref_cpu;   // reference force in CPU
+  std::vector<float> weight_cpu;      // configuration weight in CPU
+
+private:
+  GPU_Vector<float> force_weight_gpu_; // force weight for each atom (GPU)
+
+  std::vector<double> energy_error_cpu_;
+  GPU_Vector<double> energy_error_gpu_;
+
+public:
   std::vector<float> error_cpu; // error in virial or force
   GPU_Vector<float> error_gpu;  // error in virial or force
 

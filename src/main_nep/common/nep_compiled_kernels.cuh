@@ -17,6 +17,7 @@
 #include "nep_compile.cuh"
 
 struct NEP_Compiled_Kernels {
+private:
   using DescriptorRadialFunction = void (*)(
     int,
     const int*,
@@ -83,6 +84,8 @@ struct NEP_Compiled_Kernels {
     float*);
   NEP_Compiled_Function<DescriptorRadialFunction> descriptor_radial_;
   NEP_Compiled_Function<DescriptorAngularFunction> descriptor_angular_;
+
+public:
   NEP_Compiled_Function<ForceRadialFunction> force_radial_;
   NEP_Compiled_Function<ForceAngularFunction> force_angular_;
   bool load(NEP_Compile& library, bool spin_structural = false);
@@ -112,6 +115,7 @@ struct NEP_Compiled_Kernels {
 };
 
 struct NEP_Compiled_BEC {
+private:
   using BecRadialFunction = void (*)(
     int,
     const int*,
@@ -139,6 +143,8 @@ struct NEP_Compiled_BEC {
     float*);
   NEP_Compiled_Function<BecRadialFunction> bec_radial_;
   NEP_Compiled_Function<BecAngularFunction> bec_angular_;
+
+public:
   bool load(NEP_Compile& library);
   void launch_bec_radial(
     int N,

@@ -38,31 +38,6 @@ References:
 
 class Atom;
 
-struct TTM_Parameters {
-  int grouping_method = 0;
-  int group_id = 0;
-  double Ce = 0.0;
-  double rho_e = 0.0;
-  double kappa_e = 0.0;
-  double gamma_p = 0.0;
-  double gamma_s = 0.0;
-  double v_0 = 0.0;
-  int nx = 0;
-  int ny = 0;
-  int nz = 0;
-  int active_x_min = 1;
-  int active_x_max = 0;
-  int active_y_min = 1;
-  int active_y_max = 0;
-  int active_z_min = 1;
-  int active_z_max = 0;
-  double T_e_init = 0.0;
-  int out_interval = 1;
-  std::string infile;
-  std::string properties_file;
-  double source = 0.0;
-};
-
 class Ensemble_TTM : public Ensemble
 {
 public:
@@ -99,6 +74,42 @@ public:
     Force& force) override;
 
 private:
+  struct TTM_Parameters {
+    int grouping_method = 0;
+    int group_id = 0;
+    double Ce = 0.0;
+    double rho_e = 0.0;
+    double kappa_e = 0.0;
+    double gamma_p = 0.0;
+    double gamma_s = 0.0;
+    double v_0 = 0.0;
+    int nx = 0;
+    int ny = 0;
+    int nz = 0;
+    int active_x_min = 1;
+    int active_x_max = 0;
+    int active_y_min = 1;
+    int active_y_max = 0;
+    int active_z_min = 1;
+    int active_z_max = 0;
+    double T_e_init = 0.0;
+    int out_interval = 1;
+    std::string infile;
+    std::string properties_file;
+    double source = 0.0;
+  };
+
+  static void parse_ttm_parameters(
+    const EnsembleType type,
+    const std::vector<std::string>& tokens,
+    const Atom& atom,
+    const Box& box,
+    const std::vector<Group>& group,
+    const int source,
+    const int sink,
+    TTM_Parameters& ttm_parameters);
+  static void print_ttm_settings(const TTM_Parameters& ttm_parameters);
+
   bool use_heat_lan_;
   TTM_Parameters parameters_;
 

@@ -22,11 +22,6 @@ class HAC : public Action
 public:
   HAC(const std::vector<std::string>& tokens);
 
-  int compute = 0;
-  int sample_interval; // sample interval for heat current
-  int Nc;              // number of correlation points
-  int output_interval; // only output Nc/output_interval data
-
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -54,8 +49,13 @@ public:
     Atom& atom,
     Box& box) override;
 
+private:
   void parse(const std::vector<std::string>& tokens);
 
-private:
+  int compute_ = 0;
+  int sample_interval_; // sample interval for heat current
+  int Nc_;              // number of correlation points
+  int output_interval_; // only output Nc/output_interval data
+
   GPU_Vector<double> heat_all_;
 };

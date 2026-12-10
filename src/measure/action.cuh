@@ -27,7 +27,6 @@ class Force;
 class Action
 {
 public:
-  Action(void);
   virtual ~Action(void);
 
   std::string action_name = "";
@@ -104,4 +103,7 @@ public:
     const int number_of_steps, const double time_step, Integrate& integrate, Atom& atom, Box& box)
   {
   }
+
+protected:
+  Action(void);
 };

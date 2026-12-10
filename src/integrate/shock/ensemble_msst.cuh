@@ -56,6 +56,7 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
+private:
   void remap(const double dilation, Box& box, Atom& atom);
   void
   init(const Box& box, const std::vector<Group>& group, Atom& atom, GPU_Vector<double>& thermo);
@@ -67,30 +68,35 @@ public:
   void get_vsum(const Atom& atom);
   void msst_v(Atom& atom);
 
-  int N;
-  int shock_direction;
-  double initial_time_step;
-  double dthalf;
-  double vs;
-  double qmass;
-  double mu;
-  double p0;
-  double v0;
-  double e0;
-  bool p0_given = false;
-  bool v0_given = false;
-  bool e0_given = false;
-  double p_current;
-  double dhugo, dray;
-  double tscale = 0;
-  double omega;
-  double total_mass = 0;
-  double etotal;
-  double ke, temperature;
-  double e_conserved, e_msst;
-  double vol;
-  const double kB = 8.617333262e-5;
-  std::vector<double> thermo_cpu;
-  GPU_Vector<double> gpu_vsum;
-  GPU_Vector<double> gpu_v_backup;
+  int N_;
+  int shock_direction_;
+  double initial_time_step_;
+  double dthalf_;
+  double vs_;
+  double qmass_;
+  double mu_;
+  double p0_;
+  double v0_;
+  double e0_;
+  bool p0_given_ = false;
+  bool v0_given_ = false;
+  bool e0_given_ = false;
+  double p_current_;
+  double dhugo_, dray_;
+  double tscale_ = 0;
+  double omega_;
+  double total_mass_ = 0;
+  double etotal_;
+  double ke_;
+
+public:
+  double temperature;
+
+private:
+  double e_conserved_, e_msst_;
+  double vol_;
+  const double kB_ = 8.617333262e-5;
+  std::vector<double> thermo_cpu_;
+  GPU_Vector<double> gpu_vsum_;
+  GPU_Vector<double> gpu_v_backup_;
 };

@@ -39,6 +39,7 @@ public:
     Atom& atom,
     GPU_Vector<double>& thermo) override;
 
+private:
   void init(const int number_of_steps, const GPU_Vector<double>& thermo);
   void find_ti_thermo(
     const Box& box, const std::vector<Group>& group, const Atom& atom, GPU_Vector<double>& thermo);
@@ -50,13 +51,11 @@ public:
     const Atom& atom,
     GPU_Vector<double>& thermo) override;
 
-protected:
   FILE* output_file_ = nullptr;
   int t_switch_ = -1, t_equil_ = -1;
   double p_min_, p_max_, pressure_;
   std::vector<double> thermo_cpu_;
   bool auto_switch_ = true;
 
-private:
   void close_output_file(const bool print_message);
 };

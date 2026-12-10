@@ -25,37 +25,9 @@
 
 class RunInput;
 
-struct NEP_Charge_Data {
-  GPU_Vector<float> f12x; // 3-body or manybody partial forces
-  GPU_Vector<float> f12y; // 3-body or manybody partial forces
-  GPU_Vector<float> f12z; // 3-body or manybody partial forces
-  GPU_Vector<float> Fp;
-  GPU_Vector<float> sum_fxyz;
-  GPU_Vector<double> energy_reference;
-  GPU_Vector<int> NN_radial;    // radial neighbor list
-  GPU_Vector<int> NL_radial;    // radial neighbor list
-  GPU_Vector<int> NN_angular;   // angular neighbor list
-  GPU_Vector<int> NL_angular;   // angular neighbor list
-  GPU_Vector<float> parameters; // parameters to be optimized
-  std::vector<int> cpu_NN_radial;
-  std::vector<int> cpu_NN_angular;
-  GPU_Vector<float> kx;
-  GPU_Vector<float> ky;
-  GPU_Vector<float> kz;
-  GPU_Vector<float> G;
-  GPU_Vector<float> S_real;
-  GPU_Vector<float> S_imag;
-  GPU_Vector<float> D_real;
-  GPU_Vector<float> charge;
-  GPU_Vector<float> charge_derivative;
-  GPU_Vector<float> bec; // BEC
-};
-
 class NEP_Charge : public Potential
 {
 public:
-  NEP_Charge_Data nep_data;
-
   struct ParaMB {
     int charge_mode = 0;
     bool use_typewise_cutoff_zbl = false;
@@ -111,14 +83,6 @@ public:
     float h[18];
   };
 
-  struct Small_Box_Data {
-    GPU_Vector<int> NN_radial;
-    GPU_Vector<int> NL_radial;
-    GPU_Vector<int> NN_angular;
-    GPU_Vector<int> NL_angular;
-    GPU_Vector<float> r12;
-  } small_box_data;
-
   struct Charge_Para {
     int num_kpoints_max = 1;
     float alpha = 0.5f; // 1 / (2 Angstrom)
@@ -149,6 +113,42 @@ public:
   GPU_Vector<float>& get_bec_reference();
 
 private:
+  struct NEP_Charge_Data {
+    GPU_Vector<float> f12x; // 3-body or manybody partial forces
+    GPU_Vector<float> f12y; // 3-body or manybody partial forces
+    GPU_Vector<float> f12z; // 3-body or manybody partial forces
+    GPU_Vector<float> Fp;
+    GPU_Vector<float> sum_fxyz;
+    GPU_Vector<double> energy_reference;
+    GPU_Vector<int> NN_radial;    // radial neighbor list
+    GPU_Vector<int> NL_radial;    // radial neighbor list
+    GPU_Vector<int> NN_angular;   // angular neighbor list
+    GPU_Vector<int> NL_angular;   // angular neighbor list
+    GPU_Vector<float> parameters; // parameters to be optimized
+    std::vector<int> cpu_NN_radial;
+    std::vector<int> cpu_NN_angular;
+    GPU_Vector<float> kx;
+    GPU_Vector<float> ky;
+    GPU_Vector<float> kz;
+    GPU_Vector<float> G;
+    GPU_Vector<float> S_real;
+    GPU_Vector<float> S_imag;
+    GPU_Vector<float> D_real;
+    GPU_Vector<float> charge;
+    GPU_Vector<float> charge_derivative;
+    GPU_Vector<float> bec; // BEC
+  };
+
+  struct Small_Box_Data {
+    GPU_Vector<int> NN_radial;
+    GPU_Vector<int> NL_radial;
+    GPU_Vector<int> NN_angular;
+    GPU_Vector<int> NL_angular;
+    GPU_Vector<float> r12;
+  };
+
+  NEP_Charge_Data nep_data_;
+  Small_Box_Data small_box_data_;
   ParaMB paramb_;
   ANN annmb_;
   ZBL zbl_;

@@ -33,7 +33,6 @@ public:
     const std::vector<Group>& groups,
     Atom& atom,
     bool is_nep_charge);
-  void parse(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -62,6 +61,8 @@ public:
     Box& box) override;
 
 private:
+  void parse(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
+
   bool dump_ = false;
   bool is_nep_charge_ = false;
   int grouping_method_ = -1;

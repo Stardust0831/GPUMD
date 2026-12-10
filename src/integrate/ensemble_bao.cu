@@ -105,9 +105,9 @@ Ensemble_BAO::Ensemble_BAO(
   type = type_input;
   temperature = T;
   temperature_coupling = Tc;
-  delta_temperature = dT;
-  source = source_input;
-  sink = sink_input;
+  delta_temperature_ = dT;
+  source_ = source_input;
+  sink_ = sink_input;
   N_source_ = source_size;
   N_sink_ = sink_size;
   offset_source_ = source_offset;
@@ -186,8 +186,8 @@ void Ensemble_BAO::integrate_heat_lan(
   GPU_CHECK_KERNEL
 
   ke.copy_to_host(ek2.data());
-  energy_transferred[0] += ek2[source] * 0.5;
-  energy_transferred[1] += ek2[sink] * 0.5;
+  energy_transferred[0] += ek2[source_] * 0.5;
+  energy_transferred[1] += ek2[sink_] * 0.5;
 
   gpu_langevin<<<(N_source_ - 1) / 128 + 1, 128>>>(
     curand_states_source_.data(),
@@ -227,8 +227,8 @@ void Ensemble_BAO::integrate_heat_lan(
   GPU_CHECK_KERNEL
 
   ke.copy_to_host(ek2.data());
-  energy_transferred[0] -= ek2[source] * 0.5;
-  energy_transferred[1] -= ek2[sink] * 0.5;
+  energy_transferred[0] -= ek2[source_] * 0.5;
+  energy_transferred[1] -= ek2[sink_] * 0.5;
 }
 
 // the A operator.

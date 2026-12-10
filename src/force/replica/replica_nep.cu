@@ -58,7 +58,7 @@ NEP_Replica::Workspace& NEP_Replica::get_workspace(const gpuStream_t stream)
   data.Fp.resize(N * annmb_.dim);
   data.sum_fxyz.resize(
     N * (paramb_.n_max_angular + 1) * ((paramb_.L_max + 1) * (paramb_.L_max + 1) - 1));
-  workspace->neighbor.initialize(rc, atom_capacity_, paramb_.MN_radial);
+  workspace->neighbor.initialize(rc_, atom_capacity_, paramb_.MN_radial);
   workspace->cpu_NN_radial.resize(N);
   workspace->cpu_NN_angular.resize(N);
   return *workspaces_.emplace(stream, std::move(workspace)).first->second;
@@ -138,7 +138,7 @@ void NEP_Replica::compute(
     return;
   }
 
-  workspace.neighbor.update(rc, stream_box, N, position.data(), stream);
+  workspace.neighbor.update(rc_, stream_box, N, position.data(), stream);
   find_neighbor_lists_large_box(
     stream_box,
     N,
@@ -180,7 +180,7 @@ void NEP_Replica::compute_batched(
 
   Workspace& workspace = get_workspace(stream);
   std::lock_guard<std::mutex> lock(workspace.mutex);
-  workspace.neighbor.update(rc, batch_box, N, position, stream);
+  workspace.neighbor.update(rc_, batch_box, N, position, stream);
   find_neighbor_lists_large_box(
     batch_box,
     N,

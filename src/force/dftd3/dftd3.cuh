@@ -34,36 +34,56 @@ public:
     int atomic_number[94];
   };
 
-  DFTD3_Para dftd3_para;
+private:
+  DFTD3_Para dftd3_para_;
 
+public:
   bool enabled = false;
-  float rc_radial = 15.0;
-  float rc_angular = 10.0;
-  GPU_Vector<float> cn_w;
-  GPU_Vector<float> cn_dw;
-  GPU_Vector<float> c6_ref;
-  GPU_Vector<float> dc6_sum;
-  GPU_Vector<float> dc8_sum;
-
-  GPU_Vector<int> NN_radial;
-  GPU_Vector<int> NL_radial;
-  GPU_Vector<int> NN_angular;
-  GPU_Vector<int> NL_angular;
-  GPU_Vector<float> r12;
-
-  GPU_Vector<int> cell_count_radial;
-  GPU_Vector<int> cell_count_sum_radial;
-  GPU_Vector<int> cell_contents_radial;
-  GPU_Vector<int> cell_count_angular;
-  GPU_Vector<int> cell_count_sum_angular;
-  GPU_Vector<int> cell_contents_angular;
 
   struct ExpandedBox {
     int num_cells[3];
     float h[18];
   };
 
-  ExpandedBox ebox;
+  void compute(
+    const int N,
+    Box& box,
+    const GPU_Vector<int>& type,
+    const GPU_Vector<double>& position_per_atom,
+    GPU_Vector<double>& potential_per_atom,
+    GPU_Vector<double>& force_per_atom,
+    GPU_Vector<double>& virial_per_atom);
+
+  void initialize(
+    std::string& ex_functional,
+    const float rc_radial,
+    const float rc_angular,
+    const std::string& potential_file_name,
+    const std::string& damping = "bj");
+
+private:
+  float rc_radial_ = 15.0;
+  float rc_angular_ = 10.0;
+  GPU_Vector<float> cn_w_;
+  GPU_Vector<float> cn_dw_;
+  GPU_Vector<float> c6_ref_;
+  GPU_Vector<float> dc6_sum_;
+  GPU_Vector<float> dc8_sum_;
+
+  GPU_Vector<int> NN_radial_;
+  GPU_Vector<int> NL_radial_;
+  GPU_Vector<int> NN_angular_;
+  GPU_Vector<int> NL_angular_;
+  GPU_Vector<float> r12_;
+
+  GPU_Vector<int> cell_count_radial_;
+  GPU_Vector<int> cell_count_sum_radial_;
+  GPU_Vector<int> cell_contents_radial_;
+  GPU_Vector<int> cell_count_angular_;
+  GPU_Vector<int> cell_count_sum_angular_;
+  GPU_Vector<int> cell_contents_angular_;
+
+  ExpandedBox ebox_;
 
   void compute_small_box(
     const int N,
@@ -83,23 +103,6 @@ public:
     GPU_Vector<double>& force_per_atom,
     GPU_Vector<double>& virial_per_atom);
 
-  void compute(
-    const int N,
-    Box& box,
-    const GPU_Vector<int>& type,
-    const GPU_Vector<double>& position_per_atom,
-    GPU_Vector<double>& potential_per_atom,
-    GPU_Vector<double>& force_per_atom,
-    GPU_Vector<double>& virial_per_atom);
-
-  void initialize(
-    std::string& ex_functional,
-    const float rc_radial,
-    const float rc_angular,
-    const std::string& potential_file_name,
-    const std::string& damping = "bj");
-
-private:
   bool elements_checked_ = false;
   void check_elements(const int N, const GPU_Vector<int>& type);
   GPU_Exclusive_Scan cell_scan_;

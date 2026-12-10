@@ -26,7 +26,6 @@ class Ensemble_MTTK : public Ensemble
 {
 public:
   Ensemble_MTTK(const std::vector<std::string>& tokens);
-  Ensemble_MTTK(void);
 
   void initialize_run(
     const double time_step, Atom& atom, Box& box, const std::vector<Group>& group) override;
@@ -58,14 +57,19 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
-  double t_current = 0, t_start = 0, t_stop = 0, t_target = 0;
+protected:
+  Ensemble_MTTK(void);
+  double t_current_ = 0;
+
+public:
+  double t_start = 0, t_stop = 0;
 
 protected:
+  double t_target_ = 0;
+
   void initialize_nose_hoover_chains();
   virtual void init_mttk(
     const std::vector<Group>& group, const Box& box, const Atom& atom, GPU_Vector<double>& thermo);
-  void nhc_temp_integrate(
-    const std::vector<Group>& group, const Box& box, Atom& atom, GPU_Vector<double>& thermo);
   void nhc_press_integrate(const Atom& atom);
   virtual void get_target_temp(
     const int step,
@@ -85,20 +89,13 @@ protected:
   void get_sigma(const int step, const Box& box);
   double find_current_temperature(
     const std::vector<Group>& group, const Box& box, const Atom& atom, GPU_Vector<double>& thermo);
-  void find_current_pressure(
-    const std::vector<Group>& group, const Box& box, const Atom& atom, GPU_Vector<double>& thermo);
   virtual void find_thermo(
     const std::vector<Group>& group, const Box& box, const Atom& atom, GPU_Vector<double>& thermo);
   void get_h_matrix_from_box(Box& box);
-  void copy_h_matrix_to_box(Box& box);
   void get_p_hydro();
-  void get_deviatoric();
   void nh_omega_dot(
     const std::vector<Group>& group, const Box& box, const Atom& atom, GPU_Vector<double>& thermo);
   void propagate_box(Box& box, Atom& atom);
-  void propagate_box_off_diagonal();
-  void propagate_box_diagonal();
-  void scale_positions(Atom& atom);
   void nh_v_press(Atom& atom);
   void couple();
 
@@ -110,10 +107,15 @@ protected:
   enum { NONE, XYZ, XY, YZ, XZ };
   int couple_type_ = NONE;
 
+private:
   // reset the reference cell for non-hydrostatic barostat
   int h0_reset_interval_ = 1000;
+
+protected:
   // When nph, there is no target temperature. So we use the temperature of kinetic energy.
   double t_for_barostat_ = 0;
+
+private:
   // the 3x3 matrix of cell parameters
   double h_[3][3], h_inv_[3][3], h_old_[3][3];
 
@@ -123,10 +125,22 @@ protected:
 
   double tmp1_[3][3], tmp2_[3][3];
   double sigma_[3][3], f_deviatoric_[3][3];
-  double p_start_[3][3], p_stop_[3][3], p_current_[3][3], p_target_[3][3], p_hydro_[3][3];
+
+protected:
+  double p_start_[3][3], p_stop_[3][3], p_current_[3][3], p_target_[3][3];
+
+private:
+  double p_hydro_[3][3];
+
+protected:
   double p_period_[3][3], p_freq_[3][3];
   double p_freq_max_ = 0;
-  double omega_dot_[3][3], omega_mass_[3][3];
+
+private:
+  double omega_dot_[3][3];
+
+protected:
+  double omega_mass_[3][3];
 
   // when applying hydrostatic pressure (iso, aniso, tri),
   // we don't need to compute deviatoric force, since S-p = 0.
@@ -139,6 +153,8 @@ protected:
   // degrees of freedom when computing temperature
   int temperature_dof_ = 0;
   double t_freq_ = 0, t_period_ = 100;
+
+private:
   std::unique_ptr<double[]> Q_;
   std::unique_ptr<double[]> eta_dot_;
   std::unique_ptr<double[]> eta_dotdot_;
@@ -146,7 +162,21 @@ protected:
   std::unique_ptr<double[]> eta_p_dot_;
   std::unique_ptr<double[]> eta_p_dotdot_;
   double factor_eta_ = 0;
+
+protected:
   const double kB_ = 8.617333262e-5;
+
+private:
   // length of Nose-Hoover chain
   int tchain_ = 4, pchain_ = 4;
+
+  void nhc_temp_integrate(
+    const std::vector<Group>& group, const Box& box, Atom& atom, GPU_Vector<double>& thermo);
+  void find_current_pressure(
+    const std::vector<Group>& group, const Box& box, const Atom& atom, GPU_Vector<double>& thermo);
+  void copy_h_matrix_to_box(Box& box);
+  void get_deviatoric();
+  void propagate_box_off_diagonal();
+  void propagate_box_diagonal();
+  void scale_positions(Atom& atom);
 };

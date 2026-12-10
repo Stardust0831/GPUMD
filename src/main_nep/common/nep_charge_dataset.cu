@@ -32,13 +32,13 @@ void NEP_Charge_Dataset::construct(
   charge.resize(N);
   charge_shifted.resize(N);
   charge_cpu.resize(N);
-  charge_ref_cpu.resize(Nc);
+  charge_ref_cpu_.resize(Nc);
   charge_ref_gpu.resize(Nc);
   bec.resize(N * 9);
   bec_cpu.resize(N * 9);
   bec_ref_cpu.resize(N * 9);
-  bec_ref_gpu.resize(N * 9);
-  has_bec.resize(Nc);
+  bec_ref_gpu_.resize(N * 9);
+  has_bec_.resize(Nc);
   std::vector<double> slab_factors;
   for (int n = 0; n < Nc; ++n) {
     const auto& structure = dataset.structures[n];
@@ -49,8 +49,8 @@ void NEP_Charge_Dataset::construct(
       }
       slab_factors[n] = nep_slab_factor(structure.box_original);
     }
-    charge_ref_cpu[n] = label.charge;
-    has_bec[n] = label.has_bec;
+    charge_ref_cpu_[n] = label.charge;
+    has_bec_[n] = label.has_bec;
     for (int na = 0; na < dataset.Na_cpu[n]; ++na) {
       for (int d = 0; d < 9; ++d) {
         bec_ref_cpu[dataset.Na_sum_cpu[n] + na + N * d] = label.bec[na * 9 + d];
@@ -61,8 +61,8 @@ void NEP_Charge_Dataset::construct(
     slab_factor_.resize(Nc);
     slab_factor_.copy_from_host(slab_factors.data());
   }
-  charge_ref_gpu.copy_from_host(charge_ref_cpu.data());
-  bec_ref_gpu.copy_from_host(bec_ref_cpu.data());
+  charge_ref_gpu.copy_from_host(charge_ref_cpu_.data());
+  bec_ref_gpu_.copy_from_host(bec_ref_cpu.data());
 }
 
 static __global__ void gpu_sum_charge_error(
@@ -183,11 +183,11 @@ NEP_Charge_Dataset::get_rmse_bec(NEP_Charge_Parameters& para, Dataset& dataset, 
     dataset.Na.data(),
     dataset.Na_sum.data(),
     bec.data(),
-    bec_ref_gpu.data(),
+    bec_ref_gpu_.data(),
     dataset.error_gpu.data());
   CHECK(gpuMemcpy(dataset.error_cpu.data(), dataset.error_gpu.data(), mem, gpuMemcpyDeviceToHost));
   for (int n = 0; n < dataset.Nc; ++n) {
-    if (has_bec[n]) {
+    if (has_bec_[n]) {
       float rmse_temp = dataset.error_cpu[n];
       for (int t = 0; t < para.num_types + 1; ++t) {
         if (dataset.has_type[t * dataset.Nc + n]) {

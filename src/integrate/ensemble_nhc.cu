@@ -39,28 +39,28 @@ Ensemble_NHC::Ensemble_NHC(const std::vector<std::string>& tokens, const std::ve
 void Ensemble_NHC::parse_heat_groups(
   const std::vector<std::string>& tokens, const std::vector<Group>& group)
 {
-  if (!is_valid_int(tokens[5], &source)) {
+  if (!is_valid_int(tokens[5], &source_)) {
     PRINT_INPUT_ERROR("Group ID for heat source should be an integer.");
   }
-  if (!is_valid_int(tokens[6], &sink)) {
+  if (!is_valid_int(tokens[6], &sink_)) {
     PRINT_INPUT_ERROR("Group ID for heat sink should be an integer.");
   }
   if (group.size() < 1) {
     PRINT_INPUT_ERROR("Cannot heat/cold without grouping method.");
   }
-  if (source == sink) {
+  if (source_ == sink_) {
     PRINT_INPUT_ERROR("Source and sink cannot be the same group.");
   }
-  if (source < 0) {
+  if (source_ < 0) {
     PRINT_INPUT_ERROR("Group ID for heat source should >= 0.");
   }
-  if (source >= group[0].number) {
+  if (source_ >= group[0].number) {
     PRINT_INPUT_ERROR("Group ID for heat source should < #groups.");
   }
-  if (sink < 0) {
+  if (sink_ < 0) {
     PRINT_INPUT_ERROR("Group ID for heat sink should >= 0.");
   }
-  if (sink >= group[0].number) {
+  if (sink_ >= group[0].number) {
     PRINT_INPUT_ERROR("Group ID for heat sink should < #groups.");
   }
 }
@@ -130,17 +130,17 @@ void Ensemble_NHC::parse(const std::vector<std::string>& tokens, const std::vect
   }
 
   if (type == EnsembleType::HEAT_NHC) {
-    if (!is_valid_real(tokens[4], &delta_temperature)) {
+    if (!is_valid_real(tokens[4], &delta_temperature_)) {
       PRINT_INPUT_ERROR("Temperature difference should be a number.");
     }
-    if (delta_temperature >= temperature || delta_temperature <= -temperature) {
+    if (delta_temperature_ >= temperature || delta_temperature_ <= -temperature) {
       PRINT_INPUT_ERROR("|Temperature difference| is too large.");
     }
   } else {
-    if (!is_valid_real(tokens[4], &delta_temperature)) {
+    if (!is_valid_real(tokens[4], &delta_temperature_)) {
       PRINT_INPUT_ERROR("Heating power should be a number.");
     }
-    if (delta_temperature <= 0.0) {
+    if (delta_temperature_ <= 0.0) {
       PRINT_INPUT_ERROR("Heating power should > 0.");
     }
   }
@@ -152,11 +152,11 @@ void Ensemble_NHC::parse(const std::vector<std::string>& tokens, const std::vect
     printf("    choose the Nose-Hoover chain method.\n");
     printf("    average temperature is %g K.\n", temperature);
     printf("    tau_T is %g time_step.\n", temperature_coupling);
-    printf("    delta_T is %g K.\n", delta_temperature);
-    printf("    T_hot is %g K.\n", temperature + delta_temperature);
-    printf("    T_cold is %g K.\n", temperature - delta_temperature);
-    printf("    heat source is group %d in grouping method 0.\n", source);
-    printf("    heat sink is group %d in grouping method 0.\n", sink);
+    printf("    delta_T is %g K.\n", delta_temperature_);
+    printf("    T_hot is %g K.\n", temperature + delta_temperature_);
+    printf("    T_cold is %g K.\n", temperature - delta_temperature_);
+    printf("    heat source is group %d in grouping method 0.\n", source_);
+    printf("    heat sink is group %d in grouping method 0.\n", sink_);
   } else {
     printf("Integrate with constant-power heating and cooling for this run.\n");
     printf("    choose the custom constant-power velocity-scaling method (heat_nhc_power).\n");
@@ -165,13 +165,13 @@ void Ensemble_NHC::parse(const std::vector<std::string>& tokens, const std::vect
       "    tau_T is %g time_step (parsed but NOT used by this command).\n", temperature_coupling);
     printf(
       "    heating power is %g eV/fs (total for the whole group, not per atom).\n",
-      delta_temperature);
+      delta_temperature_);
     printf(
       "    every step, %g eV/fs * time_step is added to the source and removed from the "
       "sink.\n",
-      delta_temperature);
-    printf("    heat source is group %d in grouping method 0.\n", source);
-    printf("    heat sink is group %d in grouping method 0.\n", sink);
+      delta_temperature_);
+    printf("    heat source is group %d in grouping method 0.\n", source_);
+    printf("    heat sink is group %d in grouping method 0.\n", sink_);
   }
 }
 
@@ -205,10 +205,10 @@ void Ensemble_NHC::initialize_run(
   vel_nhc1_[1] = vel_nhc1_[3] = vel_nhc2_[1] = vel_nhc2_[3] = -1.0;
 
   double tau = time_step * temperature_coupling;
-  double kT1 = K_B * (temperature + delta_temperature);
-  double kT2 = K_B * (temperature - delta_temperature);
-  double dN1 = DIM * group[0].cpu_size[source];
-  double dN2 = DIM * group[0].cpu_size[sink];
+  double kT1 = K_B * (temperature + delta_temperature_);
+  double kT2 = K_B * (temperature - delta_temperature_);
+  double dN1 = DIM * group[0].cpu_size[source_];
+  double dN2 = DIM * group[0].cpu_size[sink_];
   for (int i = 0; i < NOSE_HOOVER_CHAIN_LENGTH; i++) {
     mas_nhc1_[i] = kT1 * tau * tau;
     mas_nhc2_[i] = kT2 * tau * tau;
@@ -373,13 +373,13 @@ void Ensemble_NHC::integrate_heat_nhc_1(
   GPU_Vector<double>& position_per_atom,
   GPU_Vector<double>& velocity_per_atom)
 {
-  int label_1 = source;
-  int label_2 = sink;
+  int label_1 = source_;
+  int label_2 = sink_;
 
-  double kT1 = K_B * (temperature + delta_temperature);
-  double kT2 = K_B * (temperature - delta_temperature);
-  double dN1 = (double)DIM * group[0].cpu_size[source];
-  double dN2 = (double)DIM * group[0].cpu_size[sink];
+  double kT1 = K_B * (temperature + delta_temperature_);
+  double kT2 = K_B * (temperature - delta_temperature_);
+  double dN1 = (double)DIM * group[0].cpu_size[source_];
+  double dN2 = (double)DIM * group[0].cpu_size[sink_];
   double dt2 = time_step * 0.5;
 
   std::vector<double>& ek2 = group_kinetic_energy_cpu_;
@@ -419,13 +419,13 @@ void Ensemble_NHC::integrate_heat_nhc_2(
   GPU_Vector<double>& position_per_atom,
   GPU_Vector<double>& velocity_per_atom)
 {
-  int label_1 = source;
-  int label_2 = sink;
+  int label_1 = source_;
+  int label_2 = sink_;
 
-  double kT1 = K_B * (temperature + delta_temperature);
-  double kT2 = K_B * (temperature - delta_temperature);
-  double dN1 = (double)DIM * group[0].cpu_size[source];
-  double dN2 = (double)DIM * group[0].cpu_size[sink];
+  double kT1 = K_B * (temperature + delta_temperature_);
+  double kT2 = K_B * (temperature - delta_temperature_);
+  double dN1 = (double)DIM * group[0].cpu_size[source_];
+  double dN2 = (double)DIM * group[0].cpu_size[sink_];
   double dt2 = time_step * 0.5;
 
   std::vector<double>& ek2 = group_kinetic_energy_cpu_;
@@ -481,8 +481,8 @@ void Ensemble_NHC::integrate_heat_nhc_power_2(
   GPU_Vector<double>& position_per_atom,
   GPU_Vector<double>& velocity_per_atom)
 {
-  int label_1 = source;
-  int label_2 = sink;
+  int label_1 = source_;
+  int label_2 = sink_;
 
   std::vector<double>& ek2 = group_kinetic_energy_cpu_;
   GPU_Vector<double>& vcx = group_com_velocity_x_;
@@ -498,7 +498,7 @@ void Ensemble_NHC::integrate_heat_nhc_power_2(
   // group, not per atom) for this command; the energy exchanged per step is
   // P * dt_fs, where dt_fs = time_step (in GPUMD natural time units) converted
   // to fs via TIME_UNIT_CONVERSION
-  double dE = delta_temperature * time_step * TIME_UNIT_CONVERSION;
+  double dE = delta_temperature_ * time_step * TIME_UNIT_CONVERSION;
   ke.copy_to_host(ek2.data());
 
   const double K_source = ek2[label_1] * 0.5; // COM-relative kinetic energy

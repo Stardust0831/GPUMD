@@ -55,9 +55,9 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
+private:
   void init(Box& box, Atom& atom);
 
-protected:
   double thickness_ = 20;
   double vp_;
   GPU_Vector<bool> gpu_left_wall_list_, gpu_right_wall_list_;

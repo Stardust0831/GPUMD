@@ -44,37 +44,11 @@ struct ILP_TMD_Para {
   float rcut_global[MAX_TYPE_ILP_TMD_SW][MAX_TYPE_ILP_TMD_SW]; // scale
 };
 
-struct ILP_TMD_Data {
-  GPU_Vector<int> NN, NL;
-  GPU_Vector<int> reduce_NL;
-  GPU_Vector<int> big_ilp_NN, big_ilp_NL;
-  GPU_Vector<int> ilp_NN, ilp_NL;
-  GPU_Vector<int> cell_count;
-  GPU_Vector<int> cell_count_sum;
-  GPU_Vector<int> cell_contents;
-  GPU_Vector<float> f12x;
-  GPU_Vector<float> f12y;
-  GPU_Vector<float> f12z;
-  GPU_Vector<float> f12x_ilp_neigh;
-  GPU_Vector<float> f12y_ilp_neigh;
-  GPU_Vector<float> f12z_ilp_neigh;
-};
-
 struct SW2_Para {
   // 2-body part
   double A[3][3], B[3][3], a[3][3], sigma[3][3], gamma[3][3], rc[3][3];
   // 3-body part
   double lambda[3][3][3], cos0[3][3][3];
-};
-
-struct SW2_Data {
-  GPU_Vector<int> NN, NL;
-  GPU_Vector<int> cell_count;
-  GPU_Vector<int> cell_count_sum;
-  GPU_Vector<int> cell_contents;
-  GPU_Vector<double> f12x;
-  GPU_Vector<double> f12y;
-  GPU_Vector<double> f12z;
 };
 
 class ILP_TMD_SW : public Potential
@@ -93,12 +67,38 @@ public:
     const std::vector<Group>& group,
     const float) override;
 
+private:
+  struct ILP_TMD_Data {
+    GPU_Vector<int> NN, NL;
+    GPU_Vector<int> reduce_NL;
+    GPU_Vector<int> big_ilp_NN, big_ilp_NL;
+    GPU_Vector<int> ilp_NN, ilp_NL;
+    GPU_Vector<int> cell_count;
+    GPU_Vector<int> cell_count_sum;
+    GPU_Vector<int> cell_contents;
+    GPU_Vector<float> f12x;
+    GPU_Vector<float> f12y;
+    GPU_Vector<float> f12z;
+    GPU_Vector<float> f12x_ilp_neigh;
+    GPU_Vector<float> f12y_ilp_neigh;
+    GPU_Vector<float> f12z_ilp_neigh;
+  };
+
+  struct SW2_Data {
+    GPU_Vector<int> NN, NL;
+    GPU_Vector<int> cell_count;
+    GPU_Vector<int> cell_count_sum;
+    GPU_Vector<int> cell_contents;
+    GPU_Vector<double> f12x;
+    GPU_Vector<double> f12y;
+    GPU_Vector<double> f12z;
+  };
+
   // sw term
   void initialize_sw_1985_1(FILE*); // called by the constructor
   void initialize_sw_1985_2(FILE*); // called by the constructor
   void initialize_sw_1985_3(FILE*); // called by the constructor
 
-protected:
   ILP_TMD_Para ilp_para_;
   ILP_TMD_Data ilp_data_;
   SW2_Para sw2_para_;
@@ -106,7 +106,6 @@ protected:
   // rcut for SW
   double rc_sw_;
 
-private:
   GPU_Exclusive_Scan cell_scan_;
 };
 

@@ -25,7 +25,6 @@ class Dump_CG : public Action
 {
 public:
   Dump_CG(const std::vector<std::string>& tokens, std::vector<Group>& group);
-  void parse(const std::vector<std::string>& tokens, std::vector<Group>& group);
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -54,6 +53,8 @@ public:
     Box& box) override;
 
 private:
+  void parse(const std::vector<std::string>& tokens, std::vector<Group>& group);
+
   int dump_interval_ = 1;
   int grouping_method_ = 0;
   FILE* fid_;

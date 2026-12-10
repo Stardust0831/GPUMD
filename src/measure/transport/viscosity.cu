@@ -38,9 +38,9 @@ void Viscosity::pre_run(
   Box& box,
   Force& force)
 {
-  if (compute) {
-    int number_of_frames = number_of_steps / sample_interval;
-    if (Nc > number_of_frames) {
+  if (compute_) {
+    int number_of_frames = number_of_steps / sample_interval_;
+    if (Nc_ > number_of_frames) {
       PRINT_INPUT_ERROR("The number of viscosity correlation steps should not exceed the number of "
                         "sampled frames.\n");
     }
@@ -101,15 +101,15 @@ void Viscosity::end_of_step(
   GPU_Vector<double>& thermo,
   Force& force)
 {
-  if (!compute)
+  if (!compute_)
     return;
-  if ((step + 1) % sample_interval != 0)
+  if ((step + 1) % sample_interval_ != 0)
     return;
 
   const int N = atom.number_of_atoms;
 
-  int nd = (step + 1) / sample_interval - 1;
-  int Nd = number_of_steps / sample_interval;
+  int nd = (step + 1) / sample_interval_ - 1;
+  int Nd = number_of_steps / sample_interval_;
   gpu_sum_stress<<<NUM_OF_COMPONENTS, 1024>>>(
     N,
     Nd,
@@ -208,22 +208,22 @@ find_viscosity(const int Nc, const double factor, const double* correlation, dou
 void Viscosity::post_run(
   const int number_of_steps, const double time_step, Integrate& integrate, Atom& atom, Box& box)
 {
-  if (!compute)
+  if (!compute_)
     return;
   print_line_1();
   printf("Start to calculate viscosity.\n");
 
-  const int Nd = number_of_steps / sample_interval;
-  const double dt = time_step * sample_interval;
+  const int Nd = number_of_steps / sample_interval_;
+  const double dt = time_step * sample_interval_;
   const double dt_in_ps = dt * TIME_UNIT_CONVERSION / 1000.0; // ps
 
-  std::vector<double> viscosity(Nc * NUM_OF_COMPONENTS, 0.0);
-  GPU_Vector<double> correlation_gpu(Nc * NUM_OF_COMPONENTS);
-  std::vector<double> correlation_cpu(Nc * NUM_OF_COMPONENTS);
+  std::vector<double> viscosity(Nc_ * NUM_OF_COMPONENTS, 0.0);
+  GPU_Vector<double> correlation_gpu(Nc_ * NUM_OF_COMPONENTS);
+  std::vector<double> correlation_cpu(Nc_ * NUM_OF_COMPONENTS);
 
   gpu_correct_stress<<<NUM_OF_COMPONENTS, 1024>>>(Nd, stress_all_.data());
   GPU_CHECK_KERNEL
-  gpu_find_correlation<<<Nc, 128>>>(Nc, Nd, stress_all_.data(), correlation_gpu.data());
+  gpu_find_correlation<<<Nc_, 128>>>(Nc_, Nd, stress_all_.data(), correlation_gpu.data());
   GPU_CHECK_KERNEL
 
   correlation_gpu.copy_to_host(correlation_cpu.data());
@@ -231,10 +231,10 @@ void Viscosity::post_run(
   double factor = dt * 0.5 / (K_B * integrate.get_temperature2() * box.get_volume());
   factor *= PRESSURE_UNIT_CONVERSION * TIME_UNIT_CONVERSION * 1.0e-6; // Pa s
 
-  find_viscosity(Nc, factor, correlation_cpu.data(), viscosity.data());
+  find_viscosity(Nc_, factor, correlation_cpu.data(), viscosity.data());
 
   FILE* fid = fopen("viscosity.out", "a");
-  fprintf(fid, "# compute_viscosity %d %d\n", sample_interval, Nc);
+  fprintf(fid, "# compute_viscosity %d %d\n", sample_interval_, Nc_);
   fprintf(fid, "# format_version 1\n");
   fprintf(fid, "# num_atoms %d\n", atom.number_of_atoms);
   fprintf(
@@ -255,13 +255,13 @@ void Viscosity::post_run(
     "# columns time_ps"
     " sacf_xx sacf_yy sacf_zz sacf_xy sacf_xz sacf_yz sacf_yx sacf_zx sacf_zy"
     " visc_xx visc_yy visc_zz visc_xy visc_xz visc_yz visc_yx visc_zx visc_zy\n");
-  for (int nc = 0; nc < Nc; nc++) {
+  for (int nc = 0; nc < Nc_; nc++) {
     fprintf(fid, "%25.15e", nc * dt_in_ps);
     for (int m = 0; m < NUM_OF_COMPONENTS; m++) {
-      fprintf(fid, "%25.15e", correlation_cpu[Nc * m + nc]);
+      fprintf(fid, "%25.15e", correlation_cpu[Nc_ * m + nc]);
     }
     for (int m = 0; m < NUM_OF_COMPONENTS; m++) {
-      fprintf(fid, "%25.15e", viscosity[Nc * m + nc]);
+      fprintf(fid, "%25.15e", viscosity[Nc_ * m + nc]);
     }
     fprintf(fid, "\n");
   }
@@ -271,7 +271,7 @@ void Viscosity::post_run(
   printf("Viscosity is calculated.\n");
   print_line_2();
 
-  compute = 0;
+  compute_ = 0;
 }
 
 Viscosity::Viscosity(const std::vector<std::string>& tokens)
@@ -283,7 +283,7 @@ Viscosity::Viscosity(const std::vector<std::string>& tokens)
 void Viscosity::parse(const std::vector<std::string>& tokens)
 {
   const int num_param = tokens.size();
-  compute = 1;
+  compute_ = 1;
 
   printf("Compute Viscosity.\n");
 
@@ -291,19 +291,19 @@ void Viscosity::parse(const std::vector<std::string>& tokens)
     PRINT_INPUT_ERROR("compute_viscosity should have 2 parameters.\n");
   }
 
-  if (!is_valid_int(tokens[1], &sample_interval)) {
+  if (!is_valid_int(tokens[1], &sample_interval_)) {
     PRINT_INPUT_ERROR("sample interval for viscosity should be an integer number.\n");
   }
-  if (sample_interval <= 0) {
+  if (sample_interval_ <= 0) {
     PRINT_INPUT_ERROR("sample interval for viscosity should be positive.\n");
   }
-  printf("    sample interval is %d.\n", sample_interval);
+  printf("    sample interval is %d.\n", sample_interval_);
 
-  if (!is_valid_int(tokens[2], &Nc)) {
+  if (!is_valid_int(tokens[2], &Nc_)) {
     PRINT_INPUT_ERROR("Nc for viscosity should be an integer number.\n");
   }
-  if (Nc <= 0) {
+  if (Nc_ <= 0) {
     PRINT_INPUT_ERROR("Nc for viscosity should be positive.\n");
   }
-  printf("    Nc is %d\n", Nc);
+  printf("    Nc is %d\n", Nc_);
 }

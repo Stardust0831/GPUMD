@@ -30,15 +30,15 @@ Major contributors:
 
 Parameters::Parameters()
 {
-  is_prediction_set = false;
-  is_lambda_1_set = false;
-  is_lambda_2_set = false;
-  is_batch_set = false;
-  is_population_set = false;
-  is_seed_set = false;
-  is_generation_set = false;
-  is_save_potential_set = false;
-  is_output_interval_set = false;
+  is_prediction_set_ = false;
+  is_lambda_1_set_ = false;
+  is_lambda_2_set_ = false;
+  is_batch_set_ = false;
+  is_population_set_ = false;
+  is_seed_set_ = false;
+  is_generation_set_ = false;
+  is_save_potential_set_ = false;
+  is_output_interval_set_ = false;
   prediction = 0;              // not prediction mode
   lambda_1 = lambda_2 = -1.0f; // automatic regularization
   batch_size = 1000;           // large enough in most cases
@@ -92,17 +92,17 @@ bool Parameters::parse_keyword(const char** param, int num_param)
 
 void Parameters::set_regularization_defaults()
 {
-  if (!is_lambda_1_set) {
+  if (!is_lambda_1_set_) {
     lambda_1 = sqrt(number_of_variables * 1.0e-6f / num_types);
   }
-  if (!is_lambda_2_set) {
+  if (!is_lambda_2_set_) {
     lambda_2 = sqrt(number_of_variables * 1.0e-6f / num_types);
   }
 }
 
 void Parameters::parse_prediction(const char** param, int num_param)
 {
-  is_prediction_set = true;
+  is_prediction_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("prediction should have 1 parameter.\n");
@@ -117,7 +117,7 @@ void Parameters::parse_prediction(const char** param, int num_param)
 
 void Parameters::parse_lambda_1(const char** param, int num_param)
 {
-  is_lambda_1_set = true;
+  is_lambda_1_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("lambda_1 should have 1 parameter.\n");
@@ -136,7 +136,7 @@ void Parameters::parse_lambda_1(const char** param, int num_param)
 
 void Parameters::parse_lambda_2(const char** param, int num_param)
 {
-  is_lambda_2_set = true;
+  is_lambda_2_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("lambda_2 should have 1 parameter.\n");
@@ -155,7 +155,7 @@ void Parameters::parse_lambda_2(const char** param, int num_param)
 
 void Parameters::parse_batch(const char** param, int num_param)
 {
-  is_batch_set = true;
+  is_batch_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("batch should have 1 parameter.\n");
@@ -170,7 +170,7 @@ void Parameters::parse_batch(const char** param, int num_param)
 
 void Parameters::parse_population(const char** param, int num_param)
 {
-  is_population_set = true;
+  is_population_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("The population keyword must be followed by a parameter.\n");
@@ -203,7 +203,7 @@ void Parameters::parse_population(const char** param, int num_param)
 
 void Parameters::parse_seed(const char** param, int num_param)
 {
-  is_seed_set = true;
+  is_seed_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("The seed keyword must be followed by a parameter.\n");
@@ -218,7 +218,7 @@ void Parameters::parse_seed(const char** param, int num_param)
 
 void Parameters::parse_generation(const char** param, int num_param)
 {
-  is_generation_set = true;
+  is_generation_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("generation should have 1 parameter.\n");
@@ -235,7 +235,7 @@ void Parameters::parse_generation(const char** param, int num_param)
 
 void Parameters::parse_save_potential(const char** param, int num_param)
 {
-  is_save_potential_set = true;
+  is_save_potential_set_ = true;
 
   if (num_param != 4) {
     PRINT_INPUT_ERROR("save_potential should have 3 parameters.\n");
@@ -262,7 +262,7 @@ void Parameters::parse_save_potential(const char** param, int num_param)
 
 void Parameters::parse_output_interval(const char** param, int num_param)
 {
-  is_output_interval_set = true;
+  is_output_interval_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("output_interval should have 1 parameter.\n");

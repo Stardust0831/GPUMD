@@ -36,22 +36,22 @@ Major contributors:
 
 NEP_Parameters::NEP_Parameters()
 {
-  is_version_set = false;
+  is_version_set_ = false;
   is_type_set = false;
   is_cutoff_set = false;
   is_n_max_set = false;
   is_basis_size_set = false;
   is_l_max_set = false;
   is_neuron_set = false;
-  is_lambda_e_set = false;
-  is_lambda_f_set = false;
+  is_lambda_e_set_ = false;
+  is_lambda_f_set_ = false;
   is_lambda_v_set = false;
-  is_lambda_shear_set = false;
+  is_lambda_shear_set_ = false;
   is_zbl_set = false;
-  is_force_delta_set = false;
+  is_force_delta_set_ = false;
   is_use_typewise_cutoff_zbl_set = false;
 
-  version = 4;            // NEP4 is the best
+  version_ = 4;           // NEP4 is the best
   basis_size_radial = 8;  // large enough in most cases
   basis_size_angular = 8; // large enough in most cases
   n_max_radial = 6;       // large enough in most cases
@@ -220,15 +220,15 @@ void NEP_Parameters::parse_nep_compile(const char** param, int num_param)
 
 void NEP_Parameters::parse_version(const char** param, int num_param)
 {
-  is_version_set = true;
+  is_version_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("version should have 1 parameter.\n");
   }
-  if (!is_valid_int(param[1], &version)) {
+  if (!is_valid_int(param[1], &version_)) {
     PRINT_INPUT_ERROR("version should be an integer.\n");
   }
-  if (version != 4) {
+  if (version_ != 4) {
     PRINT_INPUT_ERROR("version should = 4.");
   }
 }
@@ -293,7 +293,7 @@ void NEP_Parameters::parse_zbl(const char** param, int num_param)
 
 void NEP_Parameters::parse_force_delta(const char** param, int num_param)
 {
-  is_force_delta_set = true;
+  is_force_delta_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("force_delta should have 1 parameter.\n");
@@ -512,7 +512,7 @@ void NEP_Parameters::parse_neuron(const char** param, int num_param)
 
 void NEP_Parameters::parse_lambda_e(const char** param, int num_param)
 {
-  is_lambda_e_set = true;
+  is_lambda_e_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("lambda_e should have 1 parameter.\n");
@@ -531,7 +531,7 @@ void NEP_Parameters::parse_lambda_e(const char** param, int num_param)
 
 void NEP_Parameters::parse_lambda_f(const char** param, int num_param)
 {
-  is_lambda_f_set = true;
+  is_lambda_f_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("lambda_f should have 1 parameter.\n");
@@ -569,7 +569,7 @@ void NEP_Parameters::parse_lambda_v(const char** param, int num_param)
 
 void NEP_Parameters::parse_lambda_shear(const char** param, int num_param)
 {
-  is_lambda_shear_set = true;
+  is_lambda_shear_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("lambda_shear should have 1 parameter.\n");
@@ -672,16 +672,16 @@ void NEP_Parameters::report_inputs(const ParameterInput& input, const char* mode
   if (prediction == 1) {
     calculation_mode_name = "predict";
   }
-  if (is_prediction_set) {
+  if (is_prediction_set_) {
     printf("    (input)   calculation mode = %s.\n", calculation_mode_name.c_str());
   } else {
     printf("    (default) calculation mode = %s.\n", calculation_mode_name.c_str());
   }
 
-  if (is_version_set) {
-    printf("    (input)   use NEP version %d.\n", version);
+  if (is_version_set_) {
+    printf("    (input)   use NEP version %d.\n", version_);
   } else {
-    printf("    (default) use NEP version %d.\n", version);
+    printf("    (default) use NEP version %d.\n", version_);
   }
   printf("    (input)   number of atom types = %d.\n", num_types);
   for (int n = 0; n < num_types; ++n) {
@@ -758,25 +758,25 @@ void NEP_Parameters::report_inputs(const ParameterInput& input, const char* mode
     printf("    (default) number of neurons = %d.\n", num_neurons1);
   }
 
-  if (is_lambda_1_set) {
+  if (is_lambda_1_set_) {
     printf("    (input)   lambda_1 = %g.\n", lambda_1);
   } else {
     printf("    (default) lambda_1 = %g.\n", lambda_1);
   }
 
-  if (is_lambda_2_set) {
+  if (is_lambda_2_set_) {
     printf("    (input)   lambda_2 = %g.\n", lambda_2);
   } else {
     printf("    (default) lambda_2 = %g.\n", lambda_2);
   }
 
-  if (is_lambda_e_set) {
+  if (is_lambda_e_set_) {
     printf("    (input)   lambda_e = %g.\n", lambda_e);
   } else {
     printf("    (default) lambda_e = %g.\n", lambda_e);
   }
 
-  if (is_lambda_f_set) {
+  if (is_lambda_f_set_) {
     printf("    (input)   lambda_f = %g.\n", lambda_f);
   } else {
     printf("    (default) lambda_f = %g.\n", lambda_f);
@@ -788,49 +788,49 @@ void NEP_Parameters::report_inputs(const ParameterInput& input, const char* mode
     printf("    (default) lambda_v = %g.\n", lambda_v);
   }
 
-  if (is_lambda_shear_set) {
+  if (is_lambda_shear_set_) {
     printf("    (input)   lambda_shear = %g.\n", lambda_shear);
   } else {
     printf("    (default) lambda_shear = %g.\n", lambda_shear);
   }
 
-  if (is_force_delta_set) {
+  if (is_force_delta_set_) {
     printf("    (input)   force_delta = %g.\n", force_delta);
   } else {
     printf("    (default) force_delta = %g.\n", force_delta);
   }
 
-  if (is_batch_set) {
+  if (is_batch_set_) {
     printf("    (input)   batch size = %d.\n", batch_size);
   } else {
     printf("    (default) batch size = %d.\n", batch_size);
   }
 
-  if (is_population_set) {
+  if (is_population_set_) {
     printf("    (input)   population size = %d.\n", population_size);
   } else {
     printf("    (default) population size = %d.\n", population_size);
   }
 
-  if (is_seed_set) {
+  if (is_seed_set_) {
     printf("    (input)   random seed = %d.\n", seed);
   } else {
     printf("    (default) random seed not set.\n");
   }
 
-  if (is_generation_set) {
+  if (is_generation_set_) {
     printf("    (input)   maximum number of generations = %d.\n", maximum_generation);
   } else {
     printf("    (default) maximum number of generations = %d.\n", maximum_generation);
   }
 
-  if (is_save_potential_set) {
+  if (is_save_potential_set_) {
     printf("    (input)   save potential every N = %d generations.\n", save_potential);
   } else {
     printf("    (default) save potential every N = %d generations.\n", save_potential);
   }
 
-  if (is_output_interval_set) {
+  if (is_output_interval_set_) {
     printf("    (input)   output_interval = %d generations.\n", output_interval);
   } else {
     printf("    (default) output_interval = %d generations.\n", output_interval);
@@ -870,7 +870,7 @@ bool NEP_Energy_Parameters::parse_keyword(const char** param, int num_param)
 
 void NEP_Energy_Parameters::parse_lambda_d(const char** param, int num_param)
 {
-  is_lambda_d_set = true;
+  is_lambda_d_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("lambda_d should have 1 parameter.\n");
@@ -891,7 +891,7 @@ void NEP_Energy_Parameters::parse_lambda_d(const char** param, int num_param)
 
 void NEP_Energy_Parameters::report_model_inputs() const
 {
-  if (is_lambda_d_set) {
+  if (is_lambda_d_set_) {
     printf("    (input)   lambda_d = %g.\n", lambda_d);
   }
 }

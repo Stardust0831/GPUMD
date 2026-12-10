@@ -27,10 +27,13 @@ Major contributors:
 #include "utilities/read_file.cuh"
 #include <algorithm>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <limits>
+#include <mutex>
+#include <thread>
 
 namespace replica
 {
@@ -539,66 +542,30 @@ Replica_Slot::~Replica_Slot()
     stream.synchronize();
 }
 
-Replica_State::Replica_State(
-  const int device_id, const int number_of_atoms, const bool store_velocity)
-  : device_id_(device_id), store_velocity_(store_velocity)
-{
-  gpu_detail::Device_Guard guard(device_id_);
-  position_.resize(static_cast<size_t>(number_of_atoms) * 3);
-  if (store_velocity_)
-    velocity_.resize(static_cast<size_t>(number_of_atoms) * 3);
-}
+struct Replica_Runtime::Device_Context {
+  explicit Device_Context(int device_id);
+  ~Device_Context();
 
-Replica_State::~Replica_State()
-{
-  // GPU_Vector releases its storage after this destructor body.
-  CHECK(gpuSetDevice(device_id_));
-}
+  Device_Context(const Device_Context&) = delete;
+  Device_Context& operator=(const Device_Context&) = delete;
 
-void Replica_State::save(Replica_Slot& slot)
-{
-  if (slot.device_id != device_id_)
-    PRINT_INPUT_ERROR("Cannot save a replica state on a different GPU.");
-  CHECK(gpuSetDevice(device_id_));
-  position_.copy_from_device_async(slot.atom.position_per_atom.data(), slot.stream.get());
-  if (store_velocity_) {
-    velocity_.copy_from_device_async(slot.atom.velocity_per_atom.data(), slot.stream.get());
-  }
-}
+  int device_id;
+  Replica_Force force;
+  std::unique_ptr<Replica_Batch> batch; // set when batched integration is enabled
+  std::vector<std::unique_ptr<Replica_Slot>> slots;
+  std::thread worker;
+  std::mutex mutex;
+  std::condition_variable condition;
+  std::vector<unsigned char> active_slots;
+  bool ready = false;
+  bool finished = false;
+  bool stop = false;
+  int steps = 0;
+};
 
-void Replica_State::restore(Replica_Slot& slot)
-{
-  if (slot.device_id != device_id_)
-    PRINT_INPUT_ERROR("Cannot restore a replica state on a different GPU.");
-  CHECK(gpuSetDevice(device_id_));
-  position_.copy_to_device_async(slot.atom.position_per_atom.data(), slot.stream.get());
-  if (store_velocity_) {
-    velocity_.copy_to_device_async(slot.atom.velocity_per_atom.data(), slot.stream.get());
-  }
-}
+Replica_Runtime::Device_Context::Device_Context(const int device_id) : device_id(device_id) {}
 
-void Replica_State::copy_position_to_host(
-  GPU_Pinned_Vector<double>& host_position, Replica_Slot& slot)
-{
-  if (slot.device_id != device_id_ || host_position.size() != position_.size())
-    PRINT_INPUT_ERROR("Invalid host buffer for a replica position copy.");
-  CHECK(gpuSetDevice(device_id_));
-  position_.copy_to_host_async(host_position.data(), slot.stream.get());
-  slot.stream.synchronize();
-}
-
-void Replica_State::copy_position_from_host(
-  const GPU_Pinned_Vector<double>& host_position, Replica_Slot& slot)
-{
-  if (slot.device_id != device_id_ || host_position.size() != position_.size())
-    PRINT_INPUT_ERROR("Invalid host buffer for a replica position copy.");
-  CHECK(gpuSetDevice(device_id_));
-  position_.copy_from_host_async(host_position.data(), slot.stream.get());
-}
-
-Device_Context::Device_Context(const int device_id) : device_id(device_id) {}
-
-Device_Context::~Device_Context()
+Replica_Runtime::Device_Context::~Device_Context()
 {
   if (worker.joinable()) {
     {

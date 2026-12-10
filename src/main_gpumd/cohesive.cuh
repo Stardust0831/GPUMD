@@ -23,10 +23,6 @@ class Group;
 class Force;
 class Atom;
 
-struct D {
-  double data[9];
-};
-
 class Cohesive
 {
 public:
@@ -34,6 +30,10 @@ public:
   void compute(Box& box, Atom& atom, std::vector<Group>& group, Force& force);
 
 private:
+  struct D {
+    double data[9];
+  };
+
   void parse_cohesive(const std::vector<std::string>& tokens);
   void parse_elastic(const std::vector<std::string>& tokens);
   void allocate_memory(const int num_atoms);

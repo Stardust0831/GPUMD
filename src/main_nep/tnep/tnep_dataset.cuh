@@ -31,14 +31,18 @@ struct TNEP_Atomic_Labels {
 
 class TNEP_Atomic_Dataset
 {
+private:
+  GPU_Vector<float> avirial_ref_gpu_;
+
 public:
-  GPU_Vector<float> avirial_ref_gpu;
   std::vector<float> avirial_ref_cpu;
-  bool atomic_virial_diag_only;
 
   void construct(const Dataset& dataset, const std::vector<TNEP_Atomic_Labels>& labels);
   std::vector<float>
   get_rmse(NEP_Parameters& para, Dataset& dataset, bool use_weight, int device_id);
+
+private:
+  bool atomic_virial_diag_only_;
 };
 
 void write_tnep_predictions(

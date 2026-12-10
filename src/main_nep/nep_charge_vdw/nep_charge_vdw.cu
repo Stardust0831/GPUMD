@@ -249,9 +249,9 @@ NEP_Charge_VDW::Compiled_Kernel::Compiled_Kernel(const NEP_Compile_Config& confi
   if (!library.is_valid()) {
     return;
   }
-  valid = common.load(library);
-  valid &= bec.load(library);
-  valid &= ann_charge_vdw_.load(library, "ann_charge_vdw_jit");
+  valid_ = common.load(library);
+  valid_ &= bec.load(library);
+  valid_ &= ann_charge_vdw_.load(library, "ann_charge_vdw_jit");
 }
 
 void NEP_Charge_VDW::Compiled_Kernel::launch_ann_charge_vdw(

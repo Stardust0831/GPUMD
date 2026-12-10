@@ -243,8 +243,8 @@ NEP_VDW::Compiled_Kernel::Compiled_Kernel(const NEP_Compile_Config& config) : li
   if (!library.is_valid()) {
     return;
   }
-  valid = common.load(library);
-  valid &= ann_vdw_.load(library, "ann_vdw_jit");
+  valid_ = common.load(library);
+  valid_ &= ann_vdw_.load(library, "ann_vdw_jit");
 }
 
 void NEP_VDW::Compiled_Kernel::launch_ann_vdw(

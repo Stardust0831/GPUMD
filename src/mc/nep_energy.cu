@@ -75,19 +75,19 @@ void NEP_Energy::initialize(const char* file_potential)
         break;
       }
     }
-    zbl.atomic_numbers[n] = atomic_number;
+    zbl_.atomic_numbers[n] = atomic_number;
     printf(
-      "        type %d (%s with Z = %d).\n", n, model.elements[n].c_str(), zbl.atomic_numbers[n]);
+      "        type %d (%s with Z = %d).\n", n, model.elements[n].c_str(), zbl_.atomic_numbers[n]);
   }
 
-  zbl.enabled = model.enable_zbl;
-  zbl.flexible = model.flexible_zbl;
+  zbl_.enabled = model.enable_zbl;
+  zbl_.flexible = model.flexible_zbl;
   paramb.use_typewise_cutoff_zbl = model.use_typewise_cutoff_zbl;
   paramb.typewise_cutoff_zbl_factor = model.typewise_cutoff_zbl_factor;
-  if (zbl.enabled) {
-    zbl.rc_inner = model.zbl_rc_inner;
-    zbl.rc_outer = model.zbl_rc_outer;
-    if (zbl.flexible) {
+  if (zbl_.enabled) {
+    zbl_.rc_inner = model.zbl_rc_inner;
+    zbl_.rc_outer = model.zbl_rc_outer;
+    if (zbl_.flexible) {
       printf("    has the flexible ZBL potential\n");
     } else if (paramb.use_typewise_cutoff_zbl) {
       printf(
@@ -96,8 +96,8 @@ void NEP_Energy::initialize(const char* file_potential)
     } else {
       printf(
         "    has the universal ZBL with inner cutoff %g A and outer cutoff %g A.\n",
-        zbl.rc_inner,
-        zbl.rc_outer);
+        zbl_.rc_inner,
+        zbl_.rc_outer);
     }
   }
 
@@ -153,34 +153,34 @@ void NEP_Energy::initialize(const char* file_potential)
   printf("    has_q_233 = %d.\n", paramb.has_q_233);
   printf("    has_q_134 = %d.\n", paramb.has_q_134);
 
-  annmb.num_neurons1 = model.num_neurons1;
-  annmb.dim = model.layout.dim;
-  printf("        ANN = %d-%d-1.\n", annmb.dim, annmb.num_neurons1);
+  annmb_.num_neurons1 = model.num_neurons1;
+  annmb_.dim = model.layout.dim;
+  printf("        ANN = %d-%d-1.\n", annmb_.dim, annmb_.num_neurons1);
   paramb.num_types_sq = paramb.num_types * paramb.num_types;
-  annmb.num_para = model.layout.number_of_variables;
+  annmb_.num_para = model.layout.number_of_variables;
   printf(
     "        number of neural network parameters = %d.\n", model.layout.number_of_variables_ann);
   printf(
     "        number of descriptor parameters = %d.\n", model.layout.number_of_variables_descriptor);
-  printf("        total number of parameters = %d.\n", annmb.num_para);
+  printf("        total number of parameters = %d.\n", annmb_.num_para);
 
   paramb.num_c_radial =
     paramb.num_types_sq * (paramb.n_max_radial + 1) * (paramb.basis_size_radial + 1);
 
   // Descriptor coefficients already use the type-pair-major layout required by MC.
-  nep_parameters_.resize(annmb.num_para);
+  nep_parameters_.resize(annmb_.num_para);
   nep_parameters_.copy_from_host(model.parameters.data());
-  update_potential(nep_parameters_.data(), annmb);
-  for (int d = 0; d < annmb.dim; ++d) {
+  update_potential(nep_parameters_.data(), annmb_);
+  for (int d = 0; d < annmb_.dim; ++d) {
     paramb.q_scaler[d] = model.q_scaler[d];
   }
 
-  if (zbl.flexible) {
+  if (zbl_.flexible) {
     const int num_type_zbl = (paramb.num_types * (paramb.num_types + 1)) / 2;
     for (int d = 0; d < 10 * num_type_zbl; ++d) {
-      zbl.para[d] = model.zbl_parameters[d];
+      zbl_.para[d] = model.zbl_parameters[d];
     }
-    zbl.num_types = paramb.num_types;
+    zbl_.num_types = paramb.num_types;
   }
 }
 
@@ -388,7 +388,7 @@ void NEP_Energy::find_energy(
 {
   find_energy_nep<<<(N - 1) / 64 + 1, 64>>>(
     paramb,
-    annmb,
+    annmb_,
     N,
     g_NN_radial,
     g_NN_angular,
@@ -404,11 +404,11 @@ void NEP_Energy::find_energy(
     g_pe);
   GPU_CHECK_KERNEL
 
-  if (zbl.enabled) {
+  if (zbl_.enabled) {
     find_energy_zbl<<<(N - 1) / 64 + 1, 64>>>(
       N,
       paramb,
-      zbl,
+      zbl_,
       g_NN_angular,
       g_type,
       g_t2_angular,

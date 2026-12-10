@@ -753,9 +753,9 @@ NEP_Compiled_Evaluation::NEP_Compiled_Evaluation(const NEP_Compile_Config& confi
     return;
   }
   const bool spin_structural = config.model_name == "NEP-spin";
-  valid = common.load(library, spin_structural);
-  valid &= ann_nep_.load(library, spin_structural ? "spin_ann_jit" : "ann_nep_jit");
+  valid_ = common.load(library, spin_structural);
+  valid_ &= ann_nep_.load(library, spin_structural ? "spin_ann_jit" : "ann_nep_jit");
   if (!spin_structural) {
-    valid &= ann_temperature_.load(library, "ann_temperature_jit");
+    valid_ &= ann_temperature_.load(library, "ann_temperature_jit");
   }
 }

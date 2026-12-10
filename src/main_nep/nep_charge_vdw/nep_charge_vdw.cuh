@@ -61,6 +61,25 @@ public:
     const float* c;                // for elements in descriptor
   };
 
+  explicit NEP_Charge_VDW(const ParameterInput& input);
+  int prepare_data() override;
+  void prepare_training() override;
+  void evaluate(int batch, const float* population) override;
+  void accumulate_fitness(float* fitness_total) override;
+  void print_training_header() override;
+  void report_error(const TrainingReport& report) override;
+  void predict(float* parameters) override;
+  Parameters& get_parameters() override { return *model_parameters_; }
+
+  void initialize_parameters(
+    std::mt19937& rng, std::vector<float>& mu, std::vector<float>& sigma) override;
+  void parameter_groups(std::vector<int>& groups) override;
+  void read_model(float* parameters) override;
+
+  void write_restart(
+    const char* filename, const std::vector<float>& mu, const std::vector<float>& sigma) override;
+
+private:
   struct NEP_Charge_VDW_Data {
     GPU_Vector<float> descriptors;       // descriptors
     GPU_Vector<float> charge_derivative; // derivative of charge with respect to descriptor
@@ -88,25 +107,6 @@ public:
     float alpha_factor = 1.0f; // 1 / (4 * alpha * alpha)
   };
 
-  explicit NEP_Charge_VDW(const ParameterInput& input);
-  int prepare_data() override;
-  void prepare_training() override;
-  void evaluate(int batch, const float* population) override;
-  void accumulate_fitness(float* fitness_total) override;
-  void print_training_header() override;
-  void report_error(const TrainingReport& report) override;
-  void predict(float* parameters) override;
-  Parameters& get_parameters() override { return *model_parameters_; }
-
-  void initialize_parameters(
-    std::mt19937& rng, std::vector<float>& mu, std::vector<float>& sigma) override;
-  void parameter_groups(std::vector<int>& groups) override;
-  void read_model(float* parameters) override;
-
-  void write_restart(
-    const char* filename, const std::vector<float>& mu, const std::vector<float>& sigma) override;
-
-private:
   void configure(NEP_Charge_Parameters& para);
   void initialize(NEP_Charge_Parameters& para, int N, int Nc, int deviceCount);
   void find_force(
@@ -133,22 +133,8 @@ private:
     NEP_Compile library;
     NEP_Compiled_Kernels common;
     NEP_Compiled_BEC bec;
-    using AnnChargeVdwFunction = void (*)(
-      int,
-      const int*,
-      const float*,
-      const float*,
-      const float*,
-      double*,
-      float*,
-      float*,
-      float*,
-      float*,
-      float*);
-    NEP_Compiled_Function<AnnChargeVdwFunction> ann_charge_vdw_;
-    bool valid = false;
     explicit Compiled_Kernel(const NEP_Compile_Config& config);
-    bool is_valid() const { return valid; }
+    bool is_valid() const { return valid_; }
     void launch_ann_charge_vdw(
       int N,
       const int* type,
@@ -200,6 +186,22 @@ private:
       float* fy,
       float* fz,
       float* virial);
+
+  private:
+    using AnnChargeVdwFunction = void (*)(
+      int,
+      const int*,
+      const float*,
+      const float*,
+      const float*,
+      double*,
+      float*,
+      float*,
+      float*,
+      float*,
+      float*);
+    NEP_Compiled_Function<AnnChargeVdwFunction> ann_charge_vdw_;
+    bool valid_ = false;
   };
   std::unique_ptr<Compiled_Kernel> compiled_kernel_;
   void initialize_model(const NEP_Charge_Parameters& para);

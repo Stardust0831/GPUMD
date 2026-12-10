@@ -24,13 +24,6 @@ class Atom;
 class MSD : public Action
 {
 public:
-  bool compute_ = false;
-  int sample_interval_ = 1;
-  int num_correlation_steps_ = 100;
-  int grouping_method_ = -1;
-  int group_id_ = -1;
-  bool msd_over_all_groups_ = false;
-
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -58,12 +51,19 @@ public:
     Atom& atom,
     Box& box) override;
 
-  virtual void write(const char* filename);
-
   MSD(const std::vector<std::string>& tokens, const std::vector<Group>& groups, Atom& atom);
-  void parse(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
 
 private:
+  virtual void write(const char* filename);
+  void parse(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
+
+  bool compute_ = false;
+  int sample_interval_ = 1;
+  int num_correlation_steps_ = 100;
+  int grouping_method_ = -1;
+  int group_id_ = -1;
+  bool msd_over_all_groups_ = false;
+
   int num_atoms_;
   int num_groups_;
   std::vector<int> num_atoms_per_group_;

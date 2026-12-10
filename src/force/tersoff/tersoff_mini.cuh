@@ -19,15 +19,6 @@
 #include "utilities/gpu_vector.cuh"
 #include <stdio.h>
 
-struct Tersoff_mini_Data {
-  GPU_Vector<double> b;    // bond orders
-  GPU_Vector<double> bp;   // derivative of bond orders
-  GPU_Vector<double> f12x; // partial forces
-  GPU_Vector<double> f12y;
-  GPU_Vector<double> f12z;
-  GPU_Vector<int> NN, NL; // neighbor list for angular-dependent potentials
-};
-
 struct Tersoff_mini_Para {
   double a[3];
   double b[3];
@@ -58,7 +49,16 @@ public:
     const std::vector<Group>&,
     const float) override;
 
-protected:
+private:
+  struct Tersoff_mini_Data {
+    GPU_Vector<double> b;    // bond orders
+    GPU_Vector<double> bp;   // derivative of bond orders
+    GPU_Vector<double> f12x; // partial forces
+    GPU_Vector<double> f12y;
+    GPU_Vector<double> f12z;
+    GPU_Vector<int> NN, NL; // neighbor list for angular-dependent potentials
+  };
+
   int num_types_; // number of atom types
   Tersoff_mini_Data tersoff_mini_data_;
   Tersoff_mini_Para para_;

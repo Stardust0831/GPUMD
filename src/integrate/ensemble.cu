@@ -663,8 +663,8 @@ void Ensemble::scale_velocity_local(
 
   gpu_scale_velocity<<<(number_of_atoms - 1) / 128 + 1, 128>>>(
     number_of_atoms,
-    source,
-    sink,
+    source_,
+    sink_,
     group[0].label.data(),
     factor_1,
     factor_2,

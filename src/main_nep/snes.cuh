@@ -33,7 +33,7 @@ public:
   SNES(Parameters& para, Potential& potential);
   void run(Parameters& para, Fitness* fitness_function);
 
-protected:
+private:
   Potential& potential_;
   std::mt19937 rng_;
   int maximum_generation_ = 10000;

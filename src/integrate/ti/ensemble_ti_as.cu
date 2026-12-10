@@ -52,7 +52,7 @@ Ensemble_TI_AS::Ensemble_TI_AS(const std::vector<std::string>& tokens)
       if (!is_valid_real(tokens[i + 1], &t_start))
         PRINT_INPUT_ERROR("Wrong inputs for temp keyword.");
       t_stop = t_start;
-      t_target = t_start;
+      t_target_ = t_start;
       i += 2;
     } else if (tokens[i] == "iso" || tokens[i] == "aniso" || tokens[i] == "tri") {
       if (i + 2 >= num_params)

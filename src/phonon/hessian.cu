@@ -86,10 +86,10 @@ void Hessian::compute(
 void Hessian::get_cutoff_from_potential(Force& force)
 {
   for (int i = 0; i < force.get_number_of_potentials(); ++i) {
-    cutoff = std::max(cutoff, force.get_potential(i).rc);
+    cutoff_ = std::max(cutoff_, force.get_potential(i).rc);
   }
-  phonon_cutoff = cutoff * 2.0;
-  printf("Using cutoff for phonon calculations: %g A.\n", phonon_cutoff);
+  phonon_cutoff_ = cutoff_ * 2.0;
+  printf("Using cutoff for phonon calculations: %g A.\n", phonon_cutoff_);
 }
 
 void Hessian::create_basis(const std::vector<double>& cpu_mass, int N)
@@ -212,7 +212,7 @@ void Hessian::initialize(const std::vector<double>& cpu_mass, Box& box, Force& f
     double ori_thick = thickness / cxyz_[i];
     if (stru_pbc[i]) {
       for (int j = 1; j < 100; ++j) {
-        if (ori_thick * j >= cutoff * 4) {
+        if (ori_thick * j >= cutoff_ * 4) {
           s_c[i] = j;
           break;
         }
@@ -250,7 +250,7 @@ bool Hessian::is_too_far(
                cpu_position_per_atom[n1 + number_of_atoms * 2];
   apply_mic(box, x12, y12, z12);
   double d12_square = x12 * x12 + y12 * y12 + z12 * z12;
-  return (d12_square > (phonon_cutoff * phonon_cutoff));
+  return (d12_square > (phonon_cutoff_ * phonon_cutoff_));
 }
 
 void Hessian::find_H(Force& force, Box& box, Atom& atom, std::vector<Group>& group)
@@ -266,7 +266,7 @@ void Hessian::find_H(Force& force, Box& box, Atom& atom, std::vector<Group>& gro
       size_t offset = (nb * number_of_atoms + n2) * 9;
       find_H12(
         number_of_atoms,
-        displacement,
+        displacement_,
         n1,
         n2,
         box,
@@ -480,11 +480,11 @@ void Hessian::parse(const std::vector<std::string>& tokens)
     PRINT_INPUT_ERROR("compute_phonon should have 2 parameters.\n");
   }
 
-  if (!is_valid_real(tokens[1], &displacement)) {
+  if (!is_valid_real(tokens[1], &displacement_)) {
     PRINT_INPUT_ERROR("displacement for compute_phonon should be a number.\n");
   }
-  if (displacement <= 0) {
+  if (displacement_ <= 0) {
     PRINT_INPUT_ERROR("displacement for compute_phonon should be positive.\n");
   }
-  printf("displacement for compute_phonon = %g A.\n", displacement);
+  printf("displacement for compute_phonon = %g A.\n", displacement_);
 }

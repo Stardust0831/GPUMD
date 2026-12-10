@@ -72,7 +72,7 @@ Ensemble_NPT_SCR::Ensemble_NPT_SCR(const std::vector<std::string>& tokens, const
   double elastic_modulus[6] = {0.0};
   if (num_param == 12) {
     for (int i = 0; i < 3; ++i) {
-      if (!is_valid_real(tokens[5 + i], &target_pressure[i])) {
+      if (!is_valid_real(tokens[5 + i], &target_pressure_components_[i])) {
         PRINT_INPUT_ERROR("Pressure should be a number.");
       }
     }
@@ -84,14 +84,14 @@ Ensemble_NPT_SCR::Ensemble_NPT_SCR(const std::vector<std::string>& tokens, const
         PRINT_INPUT_ERROR("elastic modulus should > 0.");
       }
     }
-    num_target_pressure_components = 3;
+    num_target_pressure_components_ = 3;
     if (
       box.cpu_h[1] != 0 || box.cpu_h[2] != 0 || box.cpu_h[3] != 0 || box.cpu_h[5] != 0 ||
       box.cpu_h[6] != 0 || box.cpu_h[7] != 0) {
       PRINT_INPUT_ERROR("Cannot use triclinic box with only 3 target pressure components.");
     }
   } else if (num_param == 8) {
-    if (!is_valid_real(tokens[5], &target_pressure[0])) {
+    if (!is_valid_real(tokens[5], &target_pressure_components_[0])) {
       PRINT_INPUT_ERROR("Pressure should be a number.");
     }
     if (!is_valid_real(tokens[6], &elastic_modulus[0])) {
@@ -100,7 +100,7 @@ Ensemble_NPT_SCR::Ensemble_NPT_SCR(const std::vector<std::string>& tokens, const
     if (elastic_modulus[0] <= 0.0) {
       PRINT_INPUT_ERROR("elastic modulus should > 0.");
     }
-    num_target_pressure_components = 1;
+    num_target_pressure_components_ = 1;
     if (
       box.cpu_h[1] != 0 || box.cpu_h[2] != 0 || box.cpu_h[3] != 0 || box.cpu_h[5] != 0 ||
       box.cpu_h[6] != 0 || box.cpu_h[7] != 0) {
@@ -112,7 +112,7 @@ Ensemble_NPT_SCR::Ensemble_NPT_SCR(const std::vector<std::string>& tokens, const
     }
   } else {
     for (int i = 0; i < 6; ++i) {
-      if (!is_valid_real(tokens[5 + i], &target_pressure[i])) {
+      if (!is_valid_real(tokens[5 + i], &target_pressure_components_[i])) {
         PRINT_INPUT_ERROR("Pressure should be a number.");
       }
     }
@@ -124,7 +124,7 @@ Ensemble_NPT_SCR::Ensemble_NPT_SCR(const std::vector<std::string>& tokens, const
         PRINT_INPUT_ERROR("elastic modulus should > 0.");
       }
     }
-    num_target_pressure_components = 6;
+    num_target_pressure_components_ = 6;
     if (box.pbc_x == 0 || box.pbc_y == 0 || box.pbc_z == 0) {
       PRINT_INPUT_ERROR(
         "Cannot use 6 pressure components with non-periodic boundary in any direction.");
@@ -132,17 +132,17 @@ Ensemble_NPT_SCR::Ensemble_NPT_SCR(const std::vector<std::string>& tokens, const
   }
 
   double tau_p;
-  int index_pressure_coupling = num_target_pressure_components * 2 + 5;
+  int index_pressure_coupling = num_target_pressure_components_ * 2 + 5;
   if (!is_valid_real(tokens[index_pressure_coupling], &tau_p)) {
     PRINT_INPUT_ERROR("Pressure coupling should be a number.");
   }
   if (tau_p < 1.0) {
     PRINT_INPUT_ERROR("Pressure coupling should >= 1.");
   }
-  for (int i = 0; i < num_target_pressure_components; ++i) {
-    pressure_coupling[i] = 1.0 / (tau_p * 3.0 * elastic_modulus[i]);
+  for (int i = 0; i < num_target_pressure_components_; ++i) {
+    pressure_coupling_[i] = 1.0 / (tau_p * 3.0 * elastic_modulus[i]);
     if (elastic_modulus[i] > 2.0e3) {
-      pressure_coupling[i] = 0.0;
+      pressure_coupling_[i] = 0.0;
     }
   }
 
@@ -151,23 +151,23 @@ Ensemble_NPT_SCR::Ensemble_NPT_SCR(const std::vector<std::string>& tokens, const
   printf("    initial temperature is %g K.\n", temperature1_);
   printf("    final temperature is %g K.\n", temperature2_);
   printf("    tau_T is %g time_step.\n", temperature_coupling);
-  if (num_target_pressure_components == 1) {
-    printf("    isotropic pressure is %g GPa.\n", target_pressure[0]);
+  if (num_target_pressure_components_ == 1) {
+    printf("    isotropic pressure is %g GPa.\n", target_pressure_components_[0]);
     printf("    bulk modulus is %g GPa.\n", elastic_modulus[0]);
-  } else if (num_target_pressure_components == 3) {
-    printf("    pressure_xx is %g GPa.\n", target_pressure[0]);
-    printf("    pressure_yy is %g GPa.\n", target_pressure[1]);
-    printf("    pressure_zz is %g GPa.\n", target_pressure[2]);
+  } else if (num_target_pressure_components_ == 3) {
+    printf("    pressure_xx is %g GPa.\n", target_pressure_components_[0]);
+    printf("    pressure_yy is %g GPa.\n", target_pressure_components_[1]);
+    printf("    pressure_zz is %g GPa.\n", target_pressure_components_[2]);
     printf("    modulus_xx is %g GPa.\n", elastic_modulus[0]);
     printf("    modulus_yy is %g GPa.\n", elastic_modulus[1]);
     printf("    modulus_zz is %g GPa.\n", elastic_modulus[2]);
   } else {
-    printf("    pressure_xx is %g GPa.\n", target_pressure[0]);
-    printf("    pressure_yy is %g GPa.\n", target_pressure[1]);
-    printf("    pressure_zz is %g GPa.\n", target_pressure[2]);
-    printf("    pressure_yz is %g GPa.\n", target_pressure[3]);
-    printf("    pressure_xz is %g GPa.\n", target_pressure[4]);
-    printf("    pressure_xy is %g GPa.\n", target_pressure[5]);
+    printf("    pressure_xx is %g GPa.\n", target_pressure_components_[0]);
+    printf("    pressure_yy is %g GPa.\n", target_pressure_components_[1]);
+    printf("    pressure_zz is %g GPa.\n", target_pressure_components_[2]);
+    printf("    pressure_yz is %g GPa.\n", target_pressure_components_[3]);
+    printf("    pressure_xz is %g GPa.\n", target_pressure_components_[4]);
+    printf("    pressure_xy is %g GPa.\n", target_pressure_components_[5]);
     printf("    modulus_xx is %g GPa.\n", elastic_modulus[0]);
     printf("    modulus_yy is %g GPa.\n", elastic_modulus[1]);
     printf("    modulus_zz is %g GPa.\n", elastic_modulus[2]);
@@ -177,9 +177,9 @@ Ensemble_NPT_SCR::Ensemble_NPT_SCR(const std::vector<std::string>& tokens, const
   }
   printf("    tau_p is %g time_step.\n", tau_p);
 
-  for (int i = 0; i < num_target_pressure_components; ++i) {
-    target_pressure[i] /= PRESSURE_UNIT_CONVERSION;
-    pressure_coupling[i] *= PRESSURE_UNIT_CONVERSION;
+  for (int i = 0; i < num_target_pressure_components_; ++i) {
+    target_pressure_components_[i] /= PRESSURE_UNIT_CONVERSION;
+    pressure_coupling_[i] *= PRESSURE_UNIT_CONVERSION;
   }
 }
 
@@ -189,7 +189,7 @@ double Ensemble_NPT_SCR::get_temperature2() const { return temperature2_; }
 
 int Ensemble_NPT_SCR::get_num_target_pressure_components() const
 {
-  return num_target_pressure_components;
+  return num_target_pressure_components_;
 }
 
 void Ensemble_NPT_SCR::initialize_run(const double, Atom&, Box&, const std::vector<Group>&)
@@ -453,17 +453,23 @@ void Ensemble_NPT_SCR::compute2(
   factor = sqrt(factor / ek);
   scale_velocity_global(factor, atom.velocity_per_atom);
 
-  if (num_target_pressure_components == 1) {
+  if (num_target_pressure_components_ == 1) {
     double scale_factor;
     cpu_pressure_isotropic(
-      rng_, box, temperature, target_pressure, pressure_coupling, cpu_thermo + 2, scale_factor);
+      rng_,
+      box,
+      temperature,
+      target_pressure_components_,
+      pressure_coupling_,
+      cpu_thermo + 2,
+      scale_factor);
     gpu_pressure_isotropic<<<(number_of_atoms - 1) / 128 + 1, 128>>>(
       number_of_atoms,
       scale_factor,
       atom.position_per_atom.data(),
       atom.position_per_atom.data() + number_of_atoms,
       atom.position_per_atom.data() + number_of_atoms * 2);
-  } else if (num_target_pressure_components == 3) {
+  } else if (num_target_pressure_components_ == 3) {
     double scale_factor[3];
     cpu_pressure_orthogonal(
       rng_,
@@ -472,8 +478,8 @@ void Ensemble_NPT_SCR::compute2(
       deform_z,
       box,
       temperature,
-      target_pressure,
-      pressure_coupling,
+      target_pressure_components_,
+      pressure_coupling_,
       cpu_thermo + 2,
       scale_factor);
     gpu_pressure_orthogonal<<<(number_of_atoms - 1) / 128 + 1, 128>>>(
@@ -497,8 +503,8 @@ void Ensemble_NPT_SCR::compute2(
       deform_yz,
       box,
       temperature,
-      target_pressure,
-      pressure_coupling,
+      target_pressure_components_,
+      pressure_coupling_,
       cpu_thermo + 2,
       mu);
     gpu_pressure_triclinic<<<(number_of_atoms - 1) / 128 + 1, 128>>>(

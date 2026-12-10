@@ -23,16 +23,6 @@ class Group;
 class DOS : public Action
 {
 public:
-  bool compute_ = false;
-  int sample_interval_ = 1;
-  int num_correlation_steps_ = 100;
-  double omega_max_ = 400.0;
-  int grouping_method_ = -1;
-  int group_id_ = -1;
-  int num_dos_points_ = -1;
-
-  void parse(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
-
   DOS(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
 
   void pre_run(
@@ -63,6 +53,16 @@ public:
     Box& box) override;
 
 private:
+  void parse(const std::vector<std::string>& tokens, const std::vector<Group>& groups);
+
+  bool compute_ = false;
+  int sample_interval_ = 1;
+  int num_correlation_steps_ = 100;
+  double omega_max_ = 400.0;
+  int grouping_method_ = -1;
+  int group_id_ = -1;
+  int num_dos_points_ = -1;
+
   int num_atoms_;
   int num_groups_;
   double dt_in_natural_units_;

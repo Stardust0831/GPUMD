@@ -28,21 +28,17 @@ class Atom;
 
 class Hessian
 {
-private:
-  int cxyz_[3] = {1, 1, 1};
-
 public:
-  double displacement = 0.015;
-  double cutoff = 4.0;
-  double phonon_cutoff = 8.0;
-
   void compute(
     Force& force, Box& box, Atom& atom, std::vector<Group>& group, const int replicate_size[3]);
 
   void parse(const std::vector<std::string>& tokens);
-  void get_cutoff_from_potential(Force& force);
 
-protected:
+private:
+  int cxyz_[3] = {1, 1, 1};
+  double displacement_ = 0.015;
+  double cutoff_ = 4.0;
+  double phonon_cutoff_ = 8.0;
   size_t num_basis_;
   size_t num_kpoints_;
 
@@ -57,6 +53,7 @@ protected:
   std::vector<double> DI_;
   std::vector<std::string> hsp_names_;
 
+  void get_cutoff_from_potential(Force& force);
   void create_basis(const std::vector<double>& cpu_mass, int N);
   void create_kpoints(const Box& box);
   void initialize(const std::vector<double>& cpu_mass, Box& box, Force& force, int N);

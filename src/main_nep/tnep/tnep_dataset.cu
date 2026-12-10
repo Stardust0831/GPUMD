@@ -29,7 +29,7 @@ void TNEP_Atomic_Dataset::construct(
   const Dataset& dataset, const std::vector<TNEP_Atomic_Labels>& labels)
 {
   const auto& first = labels[dataset.structures[0].index_in_file];
-  atomic_virial_diag_only = first.atomic_virial_diag_only;
+  atomic_virial_diag_only_ = first.atomic_virial_diag_only;
   for (const auto& structure : dataset.structures) {
     const auto& label = labels[structure.index_in_file];
     if (label.has_atomic_virial != first.has_atomic_virial) {
@@ -43,7 +43,7 @@ void TNEP_Atomic_Dataset::construct(
     return;
   }
   int N = dataset.N;
-  avirial_ref_cpu.resize(N * (atomic_virial_diag_only ? 3 : 6));
+  avirial_ref_cpu.resize(N * (atomic_virial_diag_only_ ? 3 : 6));
   for (int n = 0; n < dataset.Nc; ++n) {
     const auto& label = labels[dataset.structures[n].index_in_file];
     for (int na = 0; na < dataset.Na_cpu[n]; ++na) {
@@ -51,15 +51,15 @@ void TNEP_Atomic_Dataset::construct(
       avirial_ref_cpu[index] = label.avirialxx[na];
       avirial_ref_cpu[index + N] = label.avirialyy[na];
       avirial_ref_cpu[index + N * 2] = label.avirialzz[na];
-      if (!atomic_virial_diag_only) {
+      if (!atomic_virial_diag_only_) {
         avirial_ref_cpu[index + N * 3] = label.avirialxy[na];
         avirial_ref_cpu[index + N * 4] = label.avirialyz[na];
         avirial_ref_cpu[index + N * 5] = label.avirialzx[na];
       }
     }
   }
-  avirial_ref_gpu.resize(avirial_ref_cpu.size());
-  avirial_ref_gpu.copy_from_host(avirial_ref_cpu.data());
+  avirial_ref_gpu_.resize(avirial_ref_cpu.size());
+  avirial_ref_gpu_.copy_from_host(avirial_ref_cpu.data());
 }
 
 static __global__ void gpu_sum_avirial_diag_only_error(
@@ -159,15 +159,15 @@ std::vector<float> TNEP_Atomic_Dataset::get_rmse(
   CHECK(gpuSetDevice(device_id));
   const int block_size = 256;
 
-  if (atomic_virial_diag_only) {
+  if (atomic_virial_diag_only_) {
     gpu_sum_avirial_diag_only_error<<<dataset.Nc, block_size, sizeof(float) * block_size>>>(
       dataset.N,
       dataset.Na.data(),
       dataset.Na_sum.data(),
       dataset.virial.data(),
-      avirial_ref_gpu.data(),
-      avirial_ref_gpu.data() + dataset.N,
-      avirial_ref_gpu.data() + dataset.N * 2,
+      avirial_ref_gpu_.data(),
+      avirial_ref_gpu_.data() + dataset.N,
+      avirial_ref_gpu_.data() + dataset.N * 2,
       dataset.error_gpu.data());
   } else {
     gpu_sum_avirial_error<<<dataset.Nc, block_size, sizeof(float) * block_size>>>(
@@ -175,12 +175,12 @@ std::vector<float> TNEP_Atomic_Dataset::get_rmse(
       dataset.Na.data(),
       dataset.Na_sum.data(),
       dataset.virial.data(),
-      avirial_ref_gpu.data(),
-      avirial_ref_gpu.data() + dataset.N,
-      avirial_ref_gpu.data() + dataset.N * 2,
-      avirial_ref_gpu.data() + dataset.N * 3,
-      avirial_ref_gpu.data() + dataset.N * 4,
-      avirial_ref_gpu.data() + dataset.N * 5,
+      avirial_ref_gpu_.data(),
+      avirial_ref_gpu_.data() + dataset.N,
+      avirial_ref_gpu_.data() + dataset.N * 2,
+      avirial_ref_gpu_.data() + dataset.N * 3,
+      avirial_ref_gpu_.data() + dataset.N * 4,
+      avirial_ref_gpu_.data() + dataset.N * 5,
       dataset.error_gpu.data());
   }
   int mem = sizeof(float) * dataset.Nc;

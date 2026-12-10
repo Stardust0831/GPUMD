@@ -44,7 +44,6 @@ public:
 #endif
 
   LSQT(const std::vector<std::string>& tokens);
-  void parse(const std::vector<std::string>& tokens);
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -71,10 +70,12 @@ public:
     Integrate& integrate,
     Atom& atom,
     Box& box) override;
+
+private:
+  void parse(const std::vector<std::string>& tokens);
   void find_dos_and_velocity(Atom& atom, Box& box);
   void find_sigma(Atom& atom, Box& box, const int step);
 
-private:
 #ifndef USE_GRAPHENE_TB
   TB tb_;
 #endif

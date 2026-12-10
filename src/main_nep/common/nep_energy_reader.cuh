@@ -21,11 +21,14 @@ class EnergyDifference;
 class NEP_Energy_Reader : public NEP_Data_Reader
 {
 public:
+  // Return the reason to reject a pair in ediff.in, or nullptr if it is allowed.
+  virtual const char* energy_difference_conflict(const Structure& a, const Structure& b) const;
+
+protected:
   NEP_Energy_Reader(NEP_Energy_Parameters& para, EnergyDifference& energy_difference)
     : NEP_Data_Reader(para), energy_parameters_(para), energy_difference_(energy_difference)
   {
   }
-  bool uses_grouped_batches() const override;
   void prepare_train(
     std::vector<Structure>& structures,
     int batch_size,
@@ -33,13 +36,10 @@ public:
     std::vector<int>& batch_sizes) override;
   void prepare_test(const std::vector<Structure>& structures, bool has_test_set) override;
   void prepare_dataset(Dataset& dataset) override;
-  // Return the reason to reject a pair in ediff.in, or nullptr if it is allowed.
-  virtual const char* energy_difference_conflict(const Structure& a, const Structure& b) const;
-
-protected:
   void read_structure(const XYZ_Record& record, Structure& structure) override;
 
 private:
+  bool uses_grouped_batches() const override;
   NEP_Energy_Parameters& energy_parameters_;
   EnergyDifference& energy_difference_;
 };

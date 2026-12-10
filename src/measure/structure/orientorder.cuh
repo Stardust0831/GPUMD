@@ -26,11 +26,7 @@ class Atom;
 
 class OrientOrder : public Action
 {
-
 public:
-  bool compute_ = false;
-  int num_interval_ = 100;
-
   OrientOrder(const std::vector<std::string>& tokens);
 
   void pre_run(
@@ -60,9 +56,12 @@ public:
     Atom& atom,
     Box& box) override;
 
+private:
   void parse(const std::vector<std::string>& tokens);
 
-private:
+  bool compute_ = false;
+  int num_interval_ = 100;
+
   int num_atoms_;
   FILE* fid_;
   std::string mode_ = "cutoff";

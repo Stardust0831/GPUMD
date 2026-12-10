@@ -95,7 +95,7 @@ void Compute_dpdt::pre_run(
   Force& force)
 {
   fid_ = fopen("dpdt.out", "a");
-  fprintf(fid_, "# compute_dpdt %d\n", sample_interval);
+  fprintf(fid_, "# compute_dpdt %d\n", sample_interval_);
   fprintf(fid_, "# format_version 1\n");
   fprintf(fid_, "# num_atoms %d\n", atom.number_of_atoms);
   fprintf(
@@ -110,7 +110,7 @@ void Compute_dpdt::pre_run(
     box.cpu_h[2],
     box.cpu_h[5],
     box.cpu_h[8]);
-  fprintf(fid_, "# dt_output %.10e fs\n", time_step * sample_interval * TIME_UNIT_CONVERSION);
+  fprintf(fid_, "# dt_output %.10e fs\n", time_step * sample_interval_ * TIME_UNIT_CONVERSION);
   fprintf(fid_, "# columns time_fs dpdt_x dpdt_y dpdt_z P_x P_y P_z\n");
   gpu_dpdt_per_atom_.resize(3 * atom.number_of_atoms);
   gpu_dpdt_total_.resize(3);
@@ -119,7 +119,7 @@ void Compute_dpdt::pre_run(
   p_integral_[1] = 0.0;
   p_integral_[2] = 0.0;
   p_integral_time_ = 0.0;
-  p_integral_dt_ = time_step * sample_interval;
+  p_integral_dt_ = time_step * sample_interval_;
 }
 
 void Compute_dpdt::end_of_step(
@@ -133,7 +133,7 @@ void Compute_dpdt::end_of_step(
   GPU_Vector<double>& thermo,
   Force& force)
 {
-  if ((step + 1) % sample_interval != 0)
+  if ((step + 1) % sample_interval_ != 0)
     return;
 
   const int N = atom.number_of_atoms;
@@ -190,13 +190,13 @@ void Compute_dpdt::parse(const std::vector<std::string>& tokens, bool is_nep_cha
     PRINT_INPUT_ERROR("compute_dpdt should have 1 parameter.\n");
   }
 
-  if (!is_valid_int(tokens[1], &sample_interval)) {
+  if (!is_valid_int(tokens[1], &sample_interval_)) {
     PRINT_INPUT_ERROR("sample interval for compute_dpdt should be an integer number.\n");
   }
-  if (sample_interval <= 0) {
+  if (sample_interval_ <= 0) {
     PRINT_INPUT_ERROR("sample interval for compute_dpdt should be positive.\n");
   }
-  printf("    sample interval is %d.\n", sample_interval);
+  printf("    sample interval is %d.\n", sample_interval_);
 }
 
 Compute_dpdt::Compute_dpdt(const std::vector<std::string>& tokens, bool is_nep_charge)

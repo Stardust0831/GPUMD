@@ -45,47 +45,47 @@ void SHC::pre_run(
   Box& box,
   Force& force)
 {
-  if (!compute) {
+  if (!compute_) {
     return;
   }
 
-  if (Nc > number_of_steps / sample_interval) {
+  if (Nc_ > number_of_steps / sample_interval_) {
     PRINT_INPUT_ERROR(
       "The number of SHC correlation steps should not exceed the number of sampled frames.\n");
   }
 
   num_time_origins_ = 0;
-  if (-1 == group_method) {
+  if (-1 == group_method_) {
     group_size_ = atom.number_of_atoms;
-    group_num = 1;
+    group_num_ = 1;
   } else {
-    if (group_id == -1) {
+    if (group_id_ == -1) {
       group_size_ = atom.number_of_atoms;
-      group_num = group[group_method].number;
+      group_num_ = group[group_method_].number;
     } else {
-      group_size_ = group[group_method].cpu_size[group_id];
-      group_num = 1;
+      group_size_ = group[group_method_].cpu_size[group_id_];
+      group_num_ = 1;
     }
   }
 
-  vx_.resize(static_cast<size_t>(group_size_) * Nc);
-  vy_.resize(static_cast<size_t>(group_size_) * Nc);
-  vz_.resize(static_cast<size_t>(group_size_) * Nc);
-  sx_.resize(static_cast<size_t>(group_size_) * Nc);
-  sy_.resize(static_cast<size_t>(group_size_) * Nc);
-  sz_.resize(static_cast<size_t>(group_size_) * Nc);
-  ki_negative_.resize(Nc * group_num, 0.0);
-  ko_negative_.resize(Nc * group_num, 0.0);
-  ki_positive_.resize(Nc * group_num, 0.0);
-  ko_positive_.resize(Nc * group_num, 0.0);
-  ki_.resize((Nc * 2 - 1) * group_num);
-  ko_.resize((Nc * 2 - 1) * group_num);
-  ki_.assign((Nc * 2 - 1) * group_num, 0.0);
-  ko_.assign((Nc * 2 - 1) * group_num, 0.0);
-  shc_i_.resize(num_omega * group_num);
-  shc_o_.resize(num_omega * group_num);
-  shc_i_.assign(num_omega * group_num, 0.0);
-  shc_o_.assign(num_omega * group_num, 0.0);
+  vx_.resize(static_cast<size_t>(group_size_) * Nc_);
+  vy_.resize(static_cast<size_t>(group_size_) * Nc_);
+  vz_.resize(static_cast<size_t>(group_size_) * Nc_);
+  sx_.resize(static_cast<size_t>(group_size_) * Nc_);
+  sy_.resize(static_cast<size_t>(group_size_) * Nc_);
+  sz_.resize(static_cast<size_t>(group_size_) * Nc_);
+  ki_negative_.resize(Nc_ * group_num_, 0.0);
+  ko_negative_.resize(Nc_ * group_num_, 0.0);
+  ki_positive_.resize(Nc_ * group_num_, 0.0);
+  ko_positive_.resize(Nc_ * group_num_, 0.0);
+  ki_.resize((Nc_ * 2 - 1) * group_num_);
+  ko_.resize((Nc_ * 2 - 1) * group_num_);
+  ki_.assign((Nc_ * 2 - 1) * group_num_, 0.0);
+  ko_.assign((Nc_ * 2 - 1) * group_num_, 0.0);
+  shc_i_.resize(num_omega_ * group_num_);
+  shc_o_.resize(num_omega_ * group_num_);
+  shc_i_.assign(num_omega_ * group_num_, 0.0);
+  shc_o_.assign(num_omega_ * group_num_, 0.0);
 }
 
 static __global__ void gpu_find_k(
@@ -180,27 +180,27 @@ void SHC::end_of_step(
   GPU_Vector<double>& thermo,
   Force& force)
 {
-  if (!compute) {
+  if (!compute_) {
     return;
   }
-  if ((step + 1) % sample_interval != 0) {
+  if ((step + 1) % sample_interval_ != 0) {
     return;
   }
-  int sample_step = step / sample_interval; // 0, 1, ..., Nc-1, Nc, Nc+1, ...
-  int correlation_step = sample_step % Nc;  // 0, 1, ..., Nc-1, 0, 1, ...
+  int sample_step = step / sample_interval_; // 0, 1, ..., Nc-1, Nc, Nc+1, ...
+  int correlation_step = sample_step % Nc_;  // 0, 1, ..., Nc-1, 0, 1, ...
   const size_t offset = static_cast<size_t>(correlation_step) * group_size_;
 
   const int N = atom.number_of_atoms;
 
   const int tensor[3][3] = {0, 3, 4, 6, 1, 5, 7, 8, 2};
-  const double* sx_tmp = atom.virial_per_atom.data() + N * tensor[direction][0];
-  const double* sy_tmp = atom.virial_per_atom.data() + N * tensor[direction][1];
-  const double* sz_tmp = atom.virial_per_atom.data() + N * tensor[direction][2];
+  const double* sx_tmp = atom.virial_per_atom.data() + N * tensor[direction_][0];
+  const double* sy_tmp = atom.virial_per_atom.data() + N * tensor[direction_][1];
+  const double* sz_tmp = atom.virial_per_atom.data() + N * tensor[direction_][2];
   const double* vx_tmp = atom.velocity_per_atom.data();
   const double* vy_tmp = atom.velocity_per_atom.data() + N;
   const double* vz_tmp = atom.velocity_per_atom.data() + N * 2;
 
-  if (-1 == group_method) {
+  if (-1 == group_method_) {
     CHECK(gpuMemcpy(sx_.data() + offset, sx_tmp, sizeof(double) * N, gpuMemcpyDeviceToDevice));
     CHECK(gpuMemcpy(sy_.data() + offset, sy_tmp, sizeof(double) * N, gpuMemcpyDeviceToDevice));
     CHECK(gpuMemcpy(sz_.data() + offset, sz_tmp, sizeof(double) * N, gpuMemcpyDeviceToDevice));
@@ -208,17 +208,17 @@ void SHC::end_of_step(
     CHECK(gpuMemcpy(vy_.data() + offset, vy_tmp, sizeof(double) * N, gpuMemcpyDeviceToDevice));
     CHECK(gpuMemcpy(vz_.data() + offset, vz_tmp, sizeof(double) * N, gpuMemcpyDeviceToDevice));
   } else {
-    if (group_id == -1) {
-      for (int n = 1; n < group_num; ++n) {
+    if (group_id_ == -1) {
+      for (int n = 1; n < group_num_; ++n) {
         const size_t offset_s =
-          static_cast<size_t>(Nc) * group[group_method].cpu_size_sum[n] +
-          static_cast<size_t>(correlation_step) * group[group_method].cpu_size[n];
+          static_cast<size_t>(Nc_) * group[group_method_].cpu_size_sum[n] +
+          static_cast<size_t>(correlation_step) * group[group_method_].cpu_size[n];
         gpu_copy_data<<<
-          (group[group_method].cpu_size[n] - 1) / BLOCK_SIZE_SHC + 1,
+          (group[group_method_].cpu_size[n] - 1) / BLOCK_SIZE_SHC + 1,
           BLOCK_SIZE_SHC>>>(
-          group[group_method].cpu_size[n],
-          group[group_method].cpu_size_sum[n],
-          group[group_method].contents.data(),
+          group[group_method_].cpu_size[n],
+          group[group_method_].cpu_size_sum[n],
+          group[group_method_].contents.data(),
           sx_.data() + offset_s,
           sy_.data() + offset_s,
           sz_.data() + offset_s,
@@ -236,8 +236,8 @@ void SHC::end_of_step(
     } else {
       gpu_copy_data<<<(group_size_ - 1) / BLOCK_SIZE_SHC + 1, BLOCK_SIZE_SHC>>>(
         group_size_,
-        group[group_method].cpu_size_sum[group_id],
-        group[group_method].contents.data(),
+        group[group_method_].cpu_size_sum[group_id_],
+        group[group_method_].contents.data(),
         sx_.data() + offset,
         sy_.data() + offset,
         sz_.data() + offset,
@@ -254,16 +254,16 @@ void SHC::end_of_step(
     GPU_CHECK_KERNEL
   }
 
-  if (sample_step >= Nc - 1) {
+  if (sample_step >= Nc_ - 1) {
     ++num_time_origins_;
 
-    if (group_id == -1) {
-      for (int n = 1; n < group_num; ++n) {
-        const size_t offset_s = static_cast<size_t>(Nc) * group[group_method].cpu_size_sum[n];
+    if (group_id_ == -1) {
+      for (int n = 1; n < group_num_; ++n) {
+        const size_t offset_s = static_cast<size_t>(Nc_) * group[group_method_].cpu_size_sum[n];
         const size_t offset_e =
-          offset_s + static_cast<size_t>(correlation_step) * group[group_method].cpu_size[n];
-        gpu_find_k<<<Nc, BLOCK_SIZE_SHC>>>(
-          group[group_method].cpu_size[n],
+          offset_s + static_cast<size_t>(correlation_step) * group[group_method_].cpu_size[n];
+        gpu_find_k<<<Nc_, BLOCK_SIZE_SHC>>>(
+          group[group_method_].cpu_size[n],
           correlation_step,
           sx_.data() + offset_e,
           sy_.data() + offset_e,
@@ -271,12 +271,12 @@ void SHC::end_of_step(
           vx_.data() + offset_s,
           vy_.data() + offset_s,
           vz_.data() + offset_s,
-          ki_negative_.data() + Nc * n,
-          ko_negative_.data() + Nc * n);
+          ki_negative_.data() + Nc_ * n,
+          ko_negative_.data() + Nc_ * n);
         GPU_CHECK_KERNEL
 
-        gpu_find_k<<<Nc, BLOCK_SIZE_SHC>>>(
-          group[group_method].cpu_size[n],
+        gpu_find_k<<<Nc_, BLOCK_SIZE_SHC>>>(
+          group[group_method_].cpu_size[n],
           correlation_step,
           vx_.data() + offset_e,
           vy_.data() + offset_e,
@@ -284,12 +284,12 @@ void SHC::end_of_step(
           sx_.data() + offset_s,
           sy_.data() + offset_s,
           sz_.data() + offset_s,
-          ki_positive_.data() + Nc * n,
-          ko_positive_.data() + Nc * n);
+          ki_positive_.data() + Nc_ * n,
+          ko_positive_.data() + Nc_ * n);
         GPU_CHECK_KERNEL
       }
     } else {
-      gpu_find_k<<<Nc, BLOCK_SIZE_SHC>>>(
+      gpu_find_k<<<Nc_, BLOCK_SIZE_SHC>>>(
         group_size_,
         correlation_step,
         sx_.data() + offset,
@@ -302,7 +302,7 @@ void SHC::end_of_step(
         ko_negative_.data());
       GPU_CHECK_KERNEL
 
-      gpu_find_k<<<Nc, BLOCK_SIZE_SHC>>>(
+      gpu_find_k<<<Nc_, BLOCK_SIZE_SHC>>>(
         group_size_,
         correlation_step,
         vx_.data() + offset,
@@ -320,61 +320,61 @@ void SHC::end_of_step(
 
 void SHC::average_k()
 {
-  std::vector<double> ki_negative_cpu(Nc * group_num);
-  std::vector<double> ko_negative_cpu(Nc * group_num);
-  std::vector<double> ki_positive_cpu(Nc * group_num);
-  std::vector<double> ko_positive_cpu(Nc * group_num);
+  std::vector<double> ki_negative_cpu(Nc_ * group_num_);
+  std::vector<double> ko_negative_cpu(Nc_ * group_num_);
+  std::vector<double> ki_positive_cpu(Nc_ * group_num_);
+  std::vector<double> ko_positive_cpu(Nc_ * group_num_);
   ki_negative_.copy_to_host(ki_negative_cpu.data());
   ko_negative_.copy_to_host(ko_negative_cpu.data());
   ki_positive_.copy_to_host(ki_positive_cpu.data());
   ko_positive_.copy_to_host(ko_positive_cpu.data());
 
   const double scalar = 1000.0 / TIME_UNIT_CONVERSION / num_time_origins_;
-  if (group_id == -1) {
-    for (int n = 1; n < group_num; ++n) {
-      const int offset_k = (Nc * 2 - 1) * n;
-      const int offset_n = Nc * n;
-      for (int nc = 0; nc < Nc - 1; ++nc) {
-        ki_[nc + offset_k] = ki_negative_cpu[Nc - nc - 1 + offset_n] * scalar;
-        ko_[nc + offset_k] = ko_negative_cpu[Nc - nc - 1 + offset_n] * scalar;
+  if (group_id_ == -1) {
+    for (int n = 1; n < group_num_; ++n) {
+      const int offset_k = (Nc_ * 2 - 1) * n;
+      const int offset_n = Nc_ * n;
+      for (int nc = 0; nc < Nc_ - 1; ++nc) {
+        ki_[nc + offset_k] = ki_negative_cpu[Nc_ - nc - 1 + offset_n] * scalar;
+        ko_[nc + offset_k] = ko_negative_cpu[Nc_ - nc - 1 + offset_n] * scalar;
       }
-      for (int nc = 0; nc < Nc; ++nc) {
-        ki_[nc + Nc - 1 + offset_k] = ki_positive_cpu[nc + offset_n] * scalar;
-        ko_[nc + Nc - 1 + offset_k] = ko_positive_cpu[nc + offset_n] * scalar;
+      for (int nc = 0; nc < Nc_; ++nc) {
+        ki_[nc + Nc_ - 1 + offset_k] = ki_positive_cpu[nc + offset_n] * scalar;
+        ko_[nc + Nc_ - 1 + offset_k] = ko_positive_cpu[nc + offset_n] * scalar;
       }
     }
   } else {
-    for (int nc = 0; nc < Nc - 1; ++nc) {
-      ki_[nc] = ki_negative_cpu[Nc - nc - 1] * scalar;
-      ko_[nc] = ko_negative_cpu[Nc - nc - 1] * scalar;
+    for (int nc = 0; nc < Nc_ - 1; ++nc) {
+      ki_[nc] = ki_negative_cpu[Nc_ - nc - 1] * scalar;
+      ko_[nc] = ko_negative_cpu[Nc_ - nc - 1] * scalar;
     }
 
-    for (int nc = 0; nc < Nc; ++nc) {
-      ki_[nc + Nc - 1] = ki_positive_cpu[nc] * scalar;
-      ko_[nc + Nc - 1] = ko_positive_cpu[nc] * scalar;
+    for (int nc = 0; nc < Nc_; ++nc) {
+      ki_[nc + Nc_ - 1] = ki_positive_cpu[nc] * scalar;
+      ko_[nc + Nc_ - 1] = ko_positive_cpu[nc] * scalar;
     }
   }
 }
 
 void SHC::find_shc(const double dt_in_ps, const double d_omega)
 {
-  if (group_id == -1) {
-    for (int n = 1; n < group_num; ++n) {
-      const int offset_k = (Nc * 2 - 1) * n;
-      for (int nc = 0; nc < Nc * 2 - 1; ++nc) {
-        const double hann_window = (cos(PI * (nc + 1 - Nc) / Nc) + 1.0) * 0.5;
+  if (group_id_ == -1) {
+    for (int n = 1; n < group_num_; ++n) {
+      const int offset_k = (Nc_ * 2 - 1) * n;
+      for (int nc = 0; nc < Nc_ * 2 - 1; ++nc) {
+        const double hann_window = (cos(PI * (nc + 1 - Nc_) / Nc_) + 1.0) * 0.5;
         ki_[nc + offset_k] *= hann_window;
         ko_[nc + offset_k] *= hann_window;
       }
     }
 
-    for (int n = 1; n < group_num; ++n) {
-      const int offset_s = num_omega * n;
-      const int offset_k = (Nc * 2 - 1) * n;
-      for (int nw = 0; nw < num_omega; ++nw) {
+    for (int n = 1; n < group_num_; ++n) {
+      const int offset_s = num_omega_ * n;
+      const int offset_k = (Nc_ * 2 - 1) * n;
+      for (int nw = 0; nw < num_omega_; ++nw) {
         const double omega = (nw + 1) * d_omega;
-        for (int nc = 0; nc < Nc * 2 - 1; nc++) {
-          const double t_in_ps = (nc + 1 - Nc) * dt_in_ps;
+        for (int nc = 0; nc < Nc_ * 2 - 1; nc++) {
+          const double t_in_ps = (nc + 1 - Nc_) * dt_in_ps;
           const double cos_factor = cos(omega * t_in_ps);
           shc_i_[nw + offset_s] += ki_[nc + offset_k] * cos_factor;
           shc_o_[nw + offset_s] += ko_[nc + offset_k] * cos_factor;
@@ -384,16 +384,16 @@ void SHC::find_shc(const double dt_in_ps, const double d_omega)
       }
     }
   } else {
-    for (int nc = 0; nc < Nc * 2 - 1; ++nc) {
-      const double hann_window = (cos(PI * (nc + 1 - Nc) / Nc) + 1.0) * 0.5;
+    for (int nc = 0; nc < Nc_ * 2 - 1; ++nc) {
+      const double hann_window = (cos(PI * (nc + 1 - Nc_) / Nc_) + 1.0) * 0.5;
       ki_[nc] *= hann_window;
       ko_[nc] *= hann_window;
     }
 
-    for (int nw = 0; nw < num_omega; ++nw) {
+    for (int nw = 0; nw < num_omega_; ++nw) {
       const double omega = (nw + 1) * d_omega;
-      for (int nc = 0; nc < Nc * 2 - 1; nc++) {
-        const double t_in_ps = (nc + 1 - Nc) * dt_in_ps;
+      for (int nc = 0; nc < Nc_ * 2 - 1; nc++) {
+        const double t_in_ps = (nc + 1 - Nc_) * dt_in_ps;
         const double cos_factor = cos(omega * t_in_ps);
         shc_i_[nw] += ki_[nc] * cos_factor;
         shc_o_[nw] += ko_[nc] * cos_factor;
@@ -407,18 +407,18 @@ void SHC::find_shc(const double dt_in_ps, const double d_omega)
 void SHC::post_run(
   const int number_of_steps, const double time_step, Integrate& integrate, Atom& atom, Box& box)
 {
-  if (!compute) {
+  if (!compute_) {
     return;
   }
 
-  const double dt_in_ps = time_step * sample_interval * TIME_UNIT_CONVERSION / 1000.0;
-  const double d_omega = max_omega / num_omega;
+  const double dt_in_ps = time_step * sample_interval_ * TIME_UNIT_CONVERSION / 1000.0;
+  const double d_omega = max_omega_ / num_omega_;
 
   FILE* fid = my_fopen("shc.out", "a");
   fprintf(
-    fid, "# compute_shc %d %d %d %d %g", sample_interval, Nc, direction, num_omega, max_omega);
-  if (group_method >= 0)
-    fprintf(fid, " group %d %d", group_method, group_id);
+    fid, "# compute_shc %d %d %d %d %g", sample_interval_, Nc_, direction_, num_omega_, max_omega_);
+  if (group_method_ >= 0)
+    fprintf(fid, " group %d %d", group_method_, group_id_);
   fprintf(fid, "\n");
   fprintf(fid, "# format_version 1\n");
   fprintf(fid, "# num_atoms %d\n", atom.number_of_atoms);
@@ -435,36 +435,36 @@ void SHC::post_run(
     box.cpu_h[5],
     box.cpu_h[8]);
   fprintf(fid, "# dt_output %.10e ps\n", dt_in_ps);
-  fprintf(fid, "# num_correlation_rows %d\n", Nc * 2 - 1);
-  fprintf(fid, "# num_frequency_rows %d\n", num_omega);
-  if (group_id == -1)
-    fprintf(fid, "# num_output_groups %d\n", group_num - 1);
+  fprintf(fid, "# num_correlation_rows %d\n", Nc_ * 2 - 1);
+  fprintf(fid, "# num_frequency_rows %d\n", num_omega_);
+  if (group_id_ == -1)
+    fprintf(fid, "# num_output_groups %d\n", group_num_ - 1);
   fprintf(fid, "# columns_correlation time_ps ki ko\n");
   fprintf(fid, "# columns_shc omega_THz shc_i shc_o\n");
 
   average_k();
   find_shc(dt_in_ps, d_omega);
-  if (group_id == -1) {
-    for (int n = 1; n < group_num; ++n) {
-      const int offset_k = (Nc * 2 - 1) * n;
+  if (group_id_ == -1) {
+    for (int n = 1; n < group_num_; ++n) {
+      const int offset_k = (Nc_ * 2 - 1) * n;
       // ki and ko are in units of A*eV/ps
-      for (int nc = 0; nc < Nc * 2 - 1; ++nc) {
+      for (int nc = 0; nc < Nc_ * 2 - 1; ++nc) {
         fprintf(
-          fid, "%g %g %g\n", (nc + 1 - Nc) * dt_in_ps, ki_[nc + offset_k], ko_[nc + offset_k]);
+          fid, "%g %g %g\n", (nc + 1 - Nc_) * dt_in_ps, ki_[nc + offset_k], ko_[nc + offset_k]);
       }
-      const int offset_s = num_omega * n;
+      const int offset_s = num_omega_ * n;
       // shc_i and shc_o are in units of A*eV = A*eV/ps/THz
-      for (int nc = 0; nc < num_omega; ++nc) {
+      for (int nc = 0; nc < num_omega_; ++nc) {
         fprintf(
           fid, "%g %g %g\n", (nc + 1) * d_omega, shc_i_[nc + offset_s], shc_o_[nc + offset_s]);
       }
     }
   } else {
-    for (int nc = 0; nc < Nc * 2 - 1; ++nc) {
-      fprintf(fid, "%g %g %g\n", (nc + 1 - Nc) * dt_in_ps, ki_[nc], ko_[nc]);
+    for (int nc = 0; nc < Nc_ * 2 - 1; ++nc) {
+      fprintf(fid, "%g %g %g\n", (nc + 1 - Nc_) * dt_in_ps, ki_[nc], ko_[nc]);
     }
 
-    for (int nc = 0; nc < num_omega; ++nc) {
+    for (int nc = 0; nc < num_omega_; ++nc) {
       fprintf(fid, "%g %g %g\n", (nc + 1) * d_omega, shc_i_[nc], shc_o_[nc]);
     }
   }
@@ -472,85 +472,85 @@ void SHC::post_run(
   fflush(fid);
   fclose(fid);
 
-  compute = 0;
-  group_method = -1;
+  compute_ = 0;
+  group_method_ = -1;
 }
 
 void SHC::parse(const std::vector<std::string>& tokens, const std::vector<Group>& groups)
 {
   const int num_param = tokens.size();
   printf("Compute SHC.\n");
-  compute = 1;
+  compute_ = 1;
 
   if ((num_param != 6) && (num_param != 9)) {
     PRINT_INPUT_ERROR("compute_shc should have 5 or 8 parameters.");
   }
 
-  if (!is_valid_int(tokens[1], &sample_interval)) {
+  if (!is_valid_int(tokens[1], &sample_interval_)) {
     PRINT_INPUT_ERROR("Sampling interval for SHC should be an integer.");
   }
-  if (sample_interval < 1) {
+  if (sample_interval_ < 1) {
     PRINT_INPUT_ERROR("Sampling interval for SHC should >= 1.");
   }
-  if (sample_interval > 50) {
+  if (sample_interval_ > 50) {
     PRINT_INPUT_ERROR("Sampling interval for SHC should <= 50 (trust me).");
   }
-  printf("    sampling interval for SHC is %d.\n", sample_interval);
+  printf("    sampling interval for SHC is %d.\n", sample_interval_);
 
-  if (!is_valid_int(tokens[2], &Nc)) {
+  if (!is_valid_int(tokens[2], &Nc_)) {
     PRINT_INPUT_ERROR("Nc for SHC should be an integer.");
   }
-  if (Nc < 100) {
+  if (Nc_ < 100) {
     PRINT_INPUT_ERROR("Nc for SHC should >= 100 (trust me).");
   }
-  if (Nc > 1000) {
+  if (Nc_ > 1000) {
     PRINT_INPUT_ERROR("Nc for SHC should <= 1000 (trust me).");
   }
-  printf("    number of correlation data is %d.\n", Nc);
+  printf("    number of correlation data is %d.\n", Nc_);
 
-  if (!is_valid_int(tokens[3], &direction)) {
+  if (!is_valid_int(tokens[3], &direction_)) {
     PRINT_INPUT_ERROR("direction for SHC should be an integer.");
   }
-  if (direction == 0) {
+  if (direction_ == 0) {
     printf("    transport direction is x.\n");
-  } else if (direction == 1) {
+  } else if (direction_ == 1) {
     printf("    transport direction is y.\n");
-  } else if (direction == 2) {
+  } else if (direction_ == 2) {
     printf("    transport direction is z.\n");
   } else {
     PRINT_INPUT_ERROR("Transport direction should be x or y or z.");
   }
 
-  if (!is_valid_int(tokens[4], &num_omega)) {
+  if (!is_valid_int(tokens[4], &num_omega_)) {
     PRINT_INPUT_ERROR("num_omega for SHC should be an integer.");
   }
-  if (num_omega < 0) {
+  if (num_omega_ < 0) {
     PRINT_INPUT_ERROR("num_omega for SHC should >= 0.");
   }
-  printf("    num_omega for SHC is %d.\n", num_omega);
+  printf("    num_omega for SHC is %d.\n", num_omega_);
 
-  if (!is_valid_real(tokens[5], &max_omega)) {
+  if (!is_valid_real(tokens[5], &max_omega_)) {
     PRINT_INPUT_ERROR("max_omega for SHC should be a number.");
   }
-  if (max_omega <= 0) {
+  if (max_omega_ <= 0) {
     PRINT_INPUT_ERROR("max_omega for SHC should > 0.");
   }
-  printf("    max_omega for SHC is %g.\n", max_omega);
+  printf("    max_omega for SHC is %g.\n", max_omega_);
 
   for (int k = 6; k < num_param; k++) {
     if (tokens[k] == "group") {
-      parse_group(tokens, true, groups, k, group_method, group_id);
+      parse_group(tokens, true, groups, k, group_method_, group_id_);
     } else {
       PRINT_INPUT_ERROR("Unrecognized argument in compute_shc.\n");
     }
   }
 
-  if (group_id == -1) {
+  if (group_id_ == -1) {
     printf(
       "    compute SHC for all group IDs except for group ID 0 in grouping method %d.\n",
-      group_method);
+      group_method_);
   }
-  if (group_id < -1) {
+  if (group_id_ < -1) {
     PRINT_INPUT_ERROR("group ID should >= -1 for computing SHC.");
   }
 }

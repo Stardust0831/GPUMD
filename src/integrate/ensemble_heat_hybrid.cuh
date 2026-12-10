@@ -50,7 +50,7 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
-protected:
+private:
   int num_thermostats_;
   std::vector<int> thermostat_type_;
   std::vector<int> label_;

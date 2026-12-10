@@ -22,8 +22,6 @@ class Compute_dpdt : public Action
 public:
   Compute_dpdt(const std::vector<std::string>& tokens, bool is_nep_charge);
 
-  int sample_interval;
-
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -51,9 +49,11 @@ public:
     Atom& atom,
     Box& box) override;
 
+private:
   void parse(const std::vector<std::string>& tokens, bool is_nep_charge);
 
-private:
+  int sample_interval_;
+
   GPU_Vector<float> gpu_dpdt_per_atom_;
   GPU_Vector<float> gpu_dpdt_total_;
   std::vector<float> cpu_dpdt_total_;

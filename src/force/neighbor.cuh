@@ -198,9 +198,10 @@ public:
     GPU_Vector<int>& NN_local,
     GPU_Vector<int>& NL_local);
   double get_supported_cutoff() const;
-  void check_cutoff(const double requested_cutoff) const;
 
 private:
+  void check_cutoff(const double requested_cutoff) const;
+
   Neighbor neighbor_;
   double rc_ = 0.0;
   bool initialized_ = false;

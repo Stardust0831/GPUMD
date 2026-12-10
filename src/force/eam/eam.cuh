@@ -52,11 +52,6 @@ struct EAM2006Dai {
   float A, d, c, c0, c1, c2, c3, c4, B, rc;
 };
 
-struct EAM_Data {
-  GPU_Vector<float> Fp; // derivative of the density functional
-  GPU_Vector<int> NN, NL;
-};
-
 class EAM : public Potential
 {
 public:
@@ -72,10 +67,16 @@ public:
     GPU_Vector<double>& virial,
     const std::vector<Group>&,
     const float) override;
+
+private:
+  struct EAM_Data {
+    GPU_Vector<float> Fp; // derivative of the density functional
+    GPU_Vector<int> NN, NL;
+  };
+
   void initialize_eam2004zhou(FILE*, int num_types);
   void initialize_eam2006dai(FILE*);
 
-protected:
   int potential_model_;
   EAM2004Zhou eam2004zhou_;
   EAM2006Dai eam2006dai_;

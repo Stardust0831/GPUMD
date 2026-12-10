@@ -20,10 +20,6 @@
 class Viscosity : public Action
 {
 public:
-  int compute = 0;
-  int sample_interval; // sample interval for stress
-  int Nc;              // number of correlation points
-
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -52,8 +48,13 @@ public:
     Box& box) override;
 
   Viscosity(const std::vector<std::string>& tokens);
-  void parse(const std::vector<std::string>& tokens);
 
 private:
+  void parse(const std::vector<std::string>& tokens);
+
+  int compute_ = 0;
+  int sample_interval_; // sample interval for stress
+  int Nc_;              // number of correlation points
+
   GPU_Vector<double> stress_all_;
 };

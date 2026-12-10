@@ -21,16 +21,6 @@ class Group;
 class SHC : public Action
 {
 public:
-  int group_num;         // number of groups
-  int compute = 0;       // 0 = not computing shc; 1 = computing shc
-  int group_method = -1; // -1 means not using a group method
-  int group_id = 0;      // calculating SHC for atoms in group id
-  int sample_interval;   // sample interval for heat current
-  int Nc;                // number of correlation points
-  int direction;         // transport direction: 0=x; 1=y; 2=z
-  int num_omega;         // number of frequency points
-  double max_omega;      // maximum angular frequency
-
   SHC(const std::vector<std::string>& tokens, const std::vector<Group>& group);
 
   void pre_run(
@@ -60,11 +50,21 @@ public:
     Atom& atom,
     Box& box) override;
 
+private:
   void parse(const std::vector<std::string>& tokens, const std::vector<Group>& group);
   void find_shc(const double dt_in_ps, const double d_omega);
   void average_k();
 
-private:
+  int group_num_;         // number of groups
+  int compute_ = 0;       // 0 = not computing shc; 1 = computing shc
+  int group_method_ = -1; // -1 means not using a group method
+  int group_id_ = 0;      // calculating SHC for atoms in group id
+  int sample_interval_;   // sample interval for heat current
+  int Nc_;                // number of correlation points
+  int direction_;         // transport direction: 0=x; 1=y; 2=z
+  int num_omega_;         // number of frequency points
+  double max_omega_;      // maximum angular frequency
+
   int num_time_origins_;                         // number of time origins for ensemble average
   int group_size_;                               // number of atoms in group_id
   GPU_Vector<double> vx_, vy_, vz_;              // Nc frames of velocity data

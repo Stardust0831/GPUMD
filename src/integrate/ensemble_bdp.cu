@@ -47,28 +47,28 @@ Ensemble_BDP::Ensemble_BDP(const std::vector<std::string>& tokens, const std::ve
 void Ensemble_BDP::parse_heat_groups(
   const std::vector<std::string>& tokens, const std::vector<Group>& group)
 {
-  if (!is_valid_int(tokens[5], &source)) {
+  if (!is_valid_int(tokens[5], &source_)) {
     PRINT_INPUT_ERROR("Group ID for heat source should be an integer.");
   }
-  if (!is_valid_int(tokens[6], &sink)) {
+  if (!is_valid_int(tokens[6], &sink_)) {
     PRINT_INPUT_ERROR("Group ID for heat sink should be an integer.");
   }
   if (group.size() < 1) {
     PRINT_INPUT_ERROR("Cannot heat/cold without grouping method.");
   }
-  if (source == sink) {
+  if (source_ == sink_) {
     PRINT_INPUT_ERROR("Source and sink cannot be the same group.");
   }
-  if (source < 0) {
+  if (source_ < 0) {
     PRINT_INPUT_ERROR("Group ID for heat source should >= 0.");
   }
-  if (source >= group[0].number) {
+  if (source_ >= group[0].number) {
     PRINT_INPUT_ERROR("Group ID for heat source should < #groups.");
   }
-  if (sink < 0) {
+  if (sink_ < 0) {
     PRINT_INPUT_ERROR("Group ID for heat sink should >= 0.");
   }
-  if (sink >= group[0].number) {
+  if (sink_ >= group[0].number) {
     PRINT_INPUT_ERROR("Group ID for heat sink should < #groups.");
   }
 }
@@ -130,10 +130,10 @@ void Ensemble_BDP::parse(const std::vector<std::string>& tokens, const std::vect
   if (temperature_coupling < 1.0) {
     PRINT_INPUT_ERROR("Temperature coupling should >= 1.");
   }
-  if (!is_valid_real(tokens[4], &delta_temperature)) {
+  if (!is_valid_real(tokens[4], &delta_temperature_)) {
     PRINT_INPUT_ERROR("Temperature difference should be a number.");
   }
-  if (delta_temperature >= temperature || delta_temperature <= -temperature) {
+  if (delta_temperature_ >= temperature || delta_temperature_ <= -temperature) {
     PRINT_INPUT_ERROR("|Temperature difference| is too large.");
   }
 
@@ -143,11 +143,11 @@ void Ensemble_BDP::parse(const std::vector<std::string>& tokens, const std::vect
   printf("    choose the Bussi-Donadio-Parrinello method.\n");
   printf("    average temperature is %g K.\n", temperature);
   printf("    tau_T is %g time_step.\n", temperature_coupling);
-  printf("    delta_T is %g K.\n", delta_temperature);
-  printf("    T_hot is %g K.\n", temperature + delta_temperature);
-  printf("    T_cold is %g K.\n", temperature - delta_temperature);
-  printf("    heat source is group %d in grouping method 0.\n", source);
-  printf("    heat sink is group %d in grouping method 0.\n", sink);
+  printf("    delta_T is %g K.\n", delta_temperature_);
+  printf("    T_hot is %g K.\n", temperature + delta_temperature_);
+  printf("    T_cold is %g K.\n", temperature - delta_temperature_);
+  printf("    heat source is group %d in grouping method 0.\n", source_);
+  printf("    heat sink is group %d in grouping method 0.\n", sink_);
 }
 
 double Ensemble_BDP::get_temperature1() const { return temperature1_; }
@@ -208,12 +208,12 @@ void Ensemble_BDP::integrate_heat_bdp_2(
   GPU_Vector<double>& position_per_atom,
   GPU_Vector<double>& velocity_per_atom)
 {
-  int label_1 = source;
-  int label_2 = sink;
-  double kT1 = K_B * (temperature + delta_temperature);
-  double kT2 = K_B * (temperature - delta_temperature);
-  double dN1 = (double)DIM * (group[0].cpu_size[source] - 1);
-  double dN2 = (double)DIM * (group[0].cpu_size[sink] - 1);
+  int label_1 = source_;
+  int label_2 = sink_;
+  double kT1 = K_B * (temperature + delta_temperature_);
+  double kT2 = K_B * (temperature - delta_temperature_);
+  double dN1 = (double)DIM * (group[0].cpu_size[source_] - 1);
+  double dN2 = (double)DIM * (group[0].cpu_size[sink_] - 1);
   double sigma_1 = dN1 * kT1 * 0.5;
   double sigma_2 = dN2 * kT2 * 0.5;
 

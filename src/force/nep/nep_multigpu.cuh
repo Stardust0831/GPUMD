@@ -21,57 +21,6 @@
 
 class RunInput;
 
-struct NEP_MULTIGPU_Data {
-  GPU_Vector<float> f12x; // 3-body or manybody partial forces
-  GPU_Vector<float> f12y; // 3-body or manybody partial forces
-  GPU_Vector<float> f12z; // 3-body or manybody partial forces
-  GPU_Vector<float> Fp;
-  GPU_Vector<float> sum_fxyz;
-  GPU_Vector<double> energy_reference;
-  GPU_Vector<int> NN_radial;    // radial neighbor list
-  GPU_Vector<int> NL_radial;    // radial neighbor list
-  GPU_Vector<int> NN_angular;   // angular neighbor list
-  GPU_Vector<int> NL_angular;   // angular neighbor list
-  GPU_Vector<float> parameters; // parameters to be optimized
-  GPU_Vector<int> cell_count;
-  GPU_Vector<int> cell_count_sum;
-  GPU_Vector<int> cell_contents;
-
-  GPU_Vector<int> type;
-  GPU_Vector<float> position;
-  GPU_Vector<double> force;
-  GPU_Vector<double> potential;
-  GPU_Vector<double> virial;
-
-  /*
-  M0   M1                   M2
-  |----|--------------------|----|
-  0    N1                   N2   N3
-    N4                         N5
-  using coordinate for [0, N3)
-  compute neighbor list, descriptor, and partial force for [N4, N5)
-  compute force for [N1 N2)
-  */
-
-  int N1, N2, N3, N4, N5; // for local system
-  int M0, M1, M2;         // for global system
-  gpuStream_t stream;
-  GPU_Exclusive_Scan scan;
-};
-
-struct NEP_TEMP_Data {
-  int num_atoms_per_gpu;
-  std::vector<int> cell_count_sum_cpu;
-  GPU_Vector<int> cell_count;
-  GPU_Vector<int> cell_count_sum;
-  GPU_Vector<int> cell_contents;
-  GPU_Vector<int> type;
-  GPU_Vector<float> position;
-  GPU_Vector<double> force;
-  GPU_Vector<double> potential;
-  GPU_Vector<double> virial;
-};
-
 class NEP_MULTIGPU : public Potential
 {
 public:
@@ -149,6 +98,57 @@ public:
   bool is_temperature_dependent() const override { return paramb_.model_type == 3; }
 
 private:
+  struct NEP_MULTIGPU_Data {
+    GPU_Vector<float> f12x; // 3-body or manybody partial forces
+    GPU_Vector<float> f12y; // 3-body or manybody partial forces
+    GPU_Vector<float> f12z; // 3-body or manybody partial forces
+    GPU_Vector<float> Fp;
+    GPU_Vector<float> sum_fxyz;
+    GPU_Vector<double> energy_reference;
+    GPU_Vector<int> NN_radial;    // radial neighbor list
+    GPU_Vector<int> NL_radial;    // radial neighbor list
+    GPU_Vector<int> NN_angular;   // angular neighbor list
+    GPU_Vector<int> NL_angular;   // angular neighbor list
+    GPU_Vector<float> parameters; // parameters to be optimized
+    GPU_Vector<int> cell_count;
+    GPU_Vector<int> cell_count_sum;
+    GPU_Vector<int> cell_contents;
+
+    GPU_Vector<int> type;
+    GPU_Vector<float> position;
+    GPU_Vector<double> force;
+    GPU_Vector<double> potential;
+    GPU_Vector<double> virial;
+
+    /*
+    M0   M1                   M2
+    |----|--------------------|----|
+    0    N1                   N2   N3
+      N4                         N5
+    using coordinate for [0, N3)
+    compute neighbor list, descriptor, and partial force for [N4, N5)
+    compute force for [N1 N2)
+    */
+
+    int N1, N2, N3, N4, N5; // for local system
+    int M0, M1, M2;         // for global system
+    gpuStream_t stream;
+    GPU_Exclusive_Scan scan;
+  };
+
+  struct NEP_TEMP_Data {
+    int num_atoms_per_gpu;
+    std::vector<int> cell_count_sum_cpu;
+    GPU_Vector<int> cell_count;
+    GPU_Vector<int> cell_count_sum;
+    GPU_Vector<int> cell_contents;
+    GPU_Vector<int> type;
+    GPU_Vector<float> position;
+    GPU_Vector<double> force;
+    GPU_Vector<double> potential;
+    GPU_Vector<double> virial;
+  };
+
   ParaMB paramb_;
   ANN annmb_[16];
   ZBL zbl_;

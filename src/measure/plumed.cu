@@ -117,7 +117,7 @@ PLUMED::PLUMED(const std::vector<std::string>& tokens)
 
 void PLUMED::parse(const std::vector<std::string>& tokens)
 {
-  use_plumed = 1;
+  use_plumed_ = 1;
   if (!plumed_installed()) {
     PRINT_INPUT_ERROR("PLUMED not installed!\n");
   }
@@ -144,10 +144,10 @@ void PLUMED::parse(const std::vector<std::string>& tokens)
   }
   input_file_ = tokens[1];
   output_file_ = input_file_ + ".out";
-  if (!is_valid_int(tokens[2], &interval)) {
+  if (!is_valid_int(tokens[2], &interval_)) {
     PRINT_INPUT_ERROR("plumed invoke interval should be an integer.");
   }
-  if (interval <= 0) {
+  if (interval_ <= 0) {
     PRINT_INPUT_ERROR("plumed invoke interval should > 0.");
   }
   if (!is_valid_int(tokens[3], &restart_)) {
@@ -156,7 +156,7 @@ void PLUMED::parse(const std::vector<std::string>& tokens)
   printf("Use PLUMED for this run.\n");
   printf("    input  file: '%s'.\n", input_file_.c_str());
   printf("    output file: '%s'.\n", output_file_.c_str());
-  printf("    invoke freq: every %d steps.\n", interval);
+  printf("    invoke freq: every %d steps.\n", interval_);
   if (path_mode_ == PathMode::coordinate_mean) {
     printf("    path mode  : coordinate_mean.\n");
   } else if (path_mode_ == PathMode::cv_mean) {
@@ -169,7 +169,7 @@ void PLUMED::parse(const std::vector<std::string>& tokens)
 
 void PLUMED::init(const double ts, const double T)
 {
-  step = 0;
+  step_ = 0;
   time_step_ = ts;
 
   const char* engine_name = "GPUMD";                    // my name
@@ -273,13 +273,13 @@ void PLUMED::setup_force(
   Box& box,
   Force& force)
 {
-  if (interval == 1) {
-    step = 0;
+  if (interval_ == 1) {
+    step_ = 0;
     if (!uses_path_bias()) {
-      calculate(step, box, atom);
+      calculate(step_, box, atom);
     } else {
       memcpy(initial_box_h_, box.cpu_h, 9 * sizeof(double));
-      calculate_path(step, box);
+      calculate_path(step_, box);
     }
   }
 }
@@ -293,7 +293,7 @@ void PLUMED::post_force(
   Box& box,
   Force& force)
 {
-  if (interval == 1) {
+  if (interval_ == 1) {
     if (uses_path_bias()) {
       if (time_step != this->time_step_) {
         PRINT_INPUT_ERROR("PLUMED path bias requires a constant timestep.");
@@ -302,11 +302,11 @@ void PLUMED::post_force(
         PRINT_INPUT_ERROR("PLUMED path bias does not support external box deformation.");
       }
     }
-    step = step_input + 1;
+    step_ = step_input + 1;
     if (!uses_path_bias()) {
-      calculate(step, box, atom);
+      calculate(step_, box, atom);
     } else {
-      calculate_path(step, box);
+      calculate_path(step_, box);
     }
   }
 }
@@ -324,21 +324,21 @@ void PLUMED::end_of_step(
 {
   // interval = 1 is handled by setup_force() and post_force() so the PLUMED
   // bias enters the velocity-Verlet integration at the correct point.
-  if (interval == 1 || step_input % interval != 0) {
+  if (interval_ == 1 || step_input % interval_ != 0) {
     return;
   }
 
   // Keep the historical invocation schedule when the dynamics hook is not used
   // (for example in other executables) and for analysis-only interval > 1.
-  step += interval;
-  calculate(step, box, atom);
+  step_ += interval_;
+  calculate(step_, box, atom);
 }
 
 void PLUMED::post_run(
   const int number_of_steps, const double time_step, Integrate& integrate, Atom& atom, Box& box)
 {
-  if (use_plumed == 1) {
-    use_plumed = 0;
+  if (use_plumed_ == 1) {
+    use_plumed_ = 0;
     plumed_finalize(plumed_main_);
   }
 }

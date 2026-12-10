@@ -47,7 +47,7 @@ public:
     const std::vector<Group>&,
     const float) override;
 
-protected:
+private:
   int num_types_;
   GPU_Vector<double> ters_;
   Tersoff1988_Data tersoff_data_;

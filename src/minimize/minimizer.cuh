@@ -70,8 +70,12 @@ protected:
   GPU_Vector<double> position_per_atom_temp_;
   GPU_Vector<double> potential_per_atom_temp_;
   GPU_Vector<double> force_per_atom_temp_;
+
+private:
   GPU_Vector<double> force_square_max_;
   GPU_Vector<double> total_potential_;
+
+protected:
   std::vector<double> cpu_force_square_max_;
   std::vector<double> cpu_total_potential_;
 };

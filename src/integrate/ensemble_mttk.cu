@@ -136,7 +136,7 @@ Ensemble_MTTK::Ensemble_MTTK(const std::vector<std::string>& tokens) : Ensemble_
         PRINT_INPUT_ERROR("Wrong inputs for t_start keyword.");
       if (!is_valid_real(tokens[i + 2], &t_stop))
         PRINT_INPUT_ERROR("Wrong inputs for t_stop keyword.");
-      t_target = t_start;
+      t_target_ = t_start;
       i += 3;
     } else if (tokens[i] == "iso" || tokens[i] == "aniso" || tokens[i] == "tri") {
       if (i + 2 >= num_params)
@@ -359,7 +359,7 @@ void Ensemble_MTTK::init_mttk(
 
   if (use_barostat_) {
     t_for_barostat_ = t_start;
-    if (t_target < 1)
+    if (t_target_ < 1)
       t_for_barostat_ = find_current_temperature(group, box, atom, thermo);
   }
   for (int i = 0; i < 3; i++) {
@@ -388,7 +388,7 @@ void Ensemble_MTTK::get_target_temp(
   const Atom& atom,
   GPU_Vector<double>& thermo)
 {
-  t_target = t_start + (t_stop - t_start) * get_delta(step, number_of_steps);
+  t_target_ = t_start + (t_stop - t_start) * get_delta(step, number_of_steps);
 }
 
 void Ensemble_MTTK::get_target_pressure(
@@ -489,7 +489,7 @@ void Ensemble_MTTK::find_current_pressure(
   double t[8];
   thermo.copy_to_host(t, 8);
   if (use_thermostat_)
-    t_current = t[0];
+    t_current_ = t[0];
   p_current_[0][0] = t[2];
   p_current_[1][1] = t[3];
   p_current_[2][2] = t[4];
@@ -649,7 +649,7 @@ double Ensemble_MTTK::find_current_temperature(
 {
   if (t_current_from_thermo_) {
     t_current_from_thermo_ = false;
-    return t_current;
+    return t_current_;
   }
   find_thermo(group, box, atom, thermo);
   double t = 0;
@@ -663,15 +663,15 @@ void Ensemble_MTTK::nhc_temp_integrate(
 {
   double expfac = 0;
   for (int n = 0; n < tchain_; n++)
-    Q_[n] = kB_ * t_target / (t_freq_ * t_freq_);
+    Q_[n] = kB_ * t_target_ / (t_freq_ * t_freq_);
   Q_[0] *= temperature_dof_;
 
   // propagate eta_dot by 1/4 step
-  t_current = find_current_temperature(group, box, atom, thermo);
-  eta_dotdot_[0] = temperature_dof_ * kB_ * (t_current - t_target) / Q_[0];
+  t_current_ = find_current_temperature(group, box, atom, thermo);
+  eta_dotdot_[0] = temperature_dof_ * kB_ * (t_current_ - t_target_) / Q_[0];
   // Refresh every chain force, including the first step and changing target masses.
   for (int n = 1; n < tchain_; n++)
-    eta_dotdot_[n] = (Q_[n - 1] * eta_dot_[n - 1] * eta_dot_[n - 1] - kB_ * t_target) / Q_[n];
+    eta_dotdot_[n] = (Q_[n - 1] * eta_dot_[n - 1] * eta_dot_[n - 1] - kB_ * t_target_) / Q_[n];
   for (int n = tchain_ - 1; n >= 0; n--) {
     expfac = exp(-dt8_ * eta_dot_[n + 1]);
     eta_dot_[n] = (expfac * eta_dot_[n] + eta_dotdot_[n] * dt4_) * expfac;
@@ -682,13 +682,13 @@ void Ensemble_MTTK::nhc_temp_integrate(
   scale_velocity_global(factor_eta_, atom.velocity_per_atom);
 
   // propagate eta_dot by 1/4 step
-  t_current *= factor_eta_ * factor_eta_;
-  eta_dotdot_[0] = temperature_dof_ * kB_ * (t_current - t_target) / Q_[0];
+  t_current_ *= factor_eta_ * factor_eta_;
+  eta_dotdot_[0] = temperature_dof_ * kB_ * (t_current_ - t_target_) / Q_[0];
   eta_dot_[0] = (expfac * eta_dot_[0] + eta_dotdot_[0] * dt4_) * expfac;
 
   for (int n = 1; n < tchain_; n++) {
     expfac = exp(-dt8_ * eta_dot_[n + 1]);
-    eta_dotdot_[n] = (Q_[n - 1] * eta_dot_[n - 1] * eta_dot_[n - 1] - kB_ * t_target) / Q_[n];
+    eta_dotdot_[n] = (Q_[n - 1] * eta_dot_[n - 1] * eta_dot_[n - 1] - kB_ * t_target_) / Q_[n];
     eta_dot_[n] = (expfac * eta_dot_[n] + eta_dotdot_[n] * dt4_) * expfac;
   }
 }
@@ -701,10 +701,10 @@ void Ensemble_MTTK::nhc_press_integrate(const Atom& atom)
   double kT;
   double ke_omega_current, ke_omega_target;
 
-  if (t_target < 1)
+  if (t_target_ < 1)
     kT = kB_ * t_for_barostat_;
   else
-    kT = kB_ * t_target;
+    kT = kB_ * t_target_;
 
   double nkt = (atom.number_of_atoms + 1) * kT;
   for (int i = 0; i < 3; i++) {

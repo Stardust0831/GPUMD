@@ -76,7 +76,6 @@ private:
   void qtb_refresh_colored_random_force(const Atom& atom);
   void qtb_apply_half_step(Atom& atom);
 
-protected:
   void init_mttk(
     const std::vector<Group>& group,
     const Box& box,

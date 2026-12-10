@@ -41,9 +41,10 @@ public:
     GPU_Vector<double>& virial,
     const std::vector<Group>&,
     const float) override;
+
+private:
   void initialize_dp(const char* filename_dp);
 
-protected:
   double ener_unit_cvt_factor_;
   double dist_unit_cvt_factor_;
   double force_unit_cvt_factor_;
@@ -98,7 +99,6 @@ protected:
 
   void set_dp_coeff();
 
-private:
   GPU_Exclusive_Scan edge_scan_;
 };
 #endif

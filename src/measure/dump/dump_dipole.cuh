@@ -28,7 +28,6 @@ class Dump_Dipole : public Action
 {
 public:
   Dump_Dipole(const std::vector<std::string>& tokens);
-  void parse(const std::vector<std::string>& tokens);
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -57,6 +56,8 @@ public:
     Box& box) override;
 
 private:
+  void parse(const std::vector<std::string>& tokens);
+
   bool dump_ = false;
   int dump_interval_ = 1;
   std::string file_potential_;

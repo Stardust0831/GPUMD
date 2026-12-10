@@ -49,11 +49,10 @@ public:
     GPU_Vector<double>& thermo,
     Force& force) override;
 
-protected:
+private:
   std::mt19937 rng_;
   void initialize_rng();
 
-private:
   double temperature1_ = 0.0;
   double temperature2_ = 0.0;
 };

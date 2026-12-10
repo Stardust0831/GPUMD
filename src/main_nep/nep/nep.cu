@@ -240,6 +240,7 @@ public:
   {
   }
 
+private:
   void prepare_dataset(Dataset& dataset) override
   {
     NEP_Energy_Reader::prepare_dataset(dataset);
@@ -267,7 +268,6 @@ public:
     return NEP_Energy_Reader::energy_difference_conflict(a, b);
   }
 
-private:
   NEP_Potential_Parameters& model_parameters_;
   NEP_Batch_Data<NEP_Temperature_Data>& temperature_data_;
   std::vector<float> temperatures_;

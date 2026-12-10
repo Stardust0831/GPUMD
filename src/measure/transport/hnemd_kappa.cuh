@@ -20,17 +20,6 @@
 class HNEMD : public Action
 {
 public:
-  int compute = 0;
-  int output_interval; // average the data every so many time steps
-
-  // the driving "force" vector (in units of 1/A)
-  double fe_x = 0.0;
-  double fe_y = 0.0;
-  double fe_z = 0.0;
-  double fe = 0.0; // magnitude of the driving "force" vector
-
-  GPU_Vector<double> heat_all;
-
   void pre_run(
     const int number_of_steps,
     const double time_step,
@@ -66,10 +55,21 @@ public:
     Integrate& integrate,
     Atom& atom,
     Box& box) override;
-
-  void parse(const std::vector<std::string>& tokens);
   HNEMD(const std::vector<std::string>& tokens);
 
 private:
+  void parse(const std::vector<std::string>& tokens);
+
+  int compute_ = 0;
+  int output_interval_; // average the data every so many time steps
+
+  // the driving "force" vector (in units of 1/A)
+  double fe_x_ = 0.0;
+  double fe_y_ = 0.0;
+  double fe_z_ = 0.0;
+  double fe_ = 0.0; // magnitude of the driving "force" vector
+
+  GPU_Vector<double> heat_all_;
+
   GPU_Vector<double> force_sum_;
 };

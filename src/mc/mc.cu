@@ -54,7 +54,7 @@ void MC::pre_force(
   if ((step + 1) % num_steps_md_ == 0) {
     const double temperature =
       temperature_initial_ + step * (temperature_final_ - temperature_initial_) / number_of_steps;
-    mc_ensemble->compute(step + 1, temperature, atom, box, group, grouping_method_, group_id_);
+    mc_ensemble_->compute(step + 1, temperature, atom, box, group, grouping_method_, group_id_);
   }
 }
 
@@ -291,10 +291,10 @@ void MC::parse_mc(
   num_atoms_species_.assign(num_types_mc_, 0);
   if (mc_ensemble_type == 0) {
     check_species_canonical(groups, atom);
-    mc_ensemble.reset(new MC_Ensemble_Canonical(tokens, num_steps_mc_, potential_file_name));
+    mc_ensemble_.reset(new MC_Ensemble_Canonical(tokens, num_steps_mc_, potential_file_name));
   } else {
     check_species_sgc(groups, atom);
-    mc_ensemble.reset(new MC_Ensemble_SGC(
+    mc_ensemble_.reset(new MC_Ensemble_SGC(
       tokens,
       num_steps_mc_,
       mc_ensemble_type == 2,

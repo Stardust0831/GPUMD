@@ -87,6 +87,17 @@ public:
     device_id_ = device_id;
   }
 
+  void record(const GPU_Stream& stream);
+
+  void synchronize() const
+  {
+    gpu_detail::Device_Guard guard(device_id_);
+    CHECK(gpuEventSynchronize(event_));
+  }
+
+  gpuEvent_t get() const { return event_; }
+
+private:
   void destroy()
   {
     if (event_ != nullptr) {
@@ -103,17 +114,6 @@ public:
     CHECK(gpuEventRecord(event_, stream));
   }
 
-  void record(const GPU_Stream& stream);
-
-  void synchronize() const
-  {
-    gpu_detail::Device_Guard guard(device_id_);
-    CHECK(gpuEventSynchronize(event_));
-  }
-
-  gpuEvent_t get() const { return event_; }
-
-private:
   gpuEvent_t event_ = nullptr;
   int device_id_ = -1;
 };
@@ -156,16 +156,6 @@ public:
     device_id_ = device_id;
   }
 
-  void destroy()
-  {
-    if (stream_ != nullptr) {
-      gpu_detail::Device_Guard guard(device_id_);
-      CHECK(gpuStreamDestroy(stream_));
-      stream_ = nullptr;
-      device_id_ = -1;
-    }
-  }
-
   void synchronize() const
   {
     gpu_detail::Device_Guard guard(device_id_);
@@ -182,6 +172,16 @@ public:
   gpuStream_t get() const { return stream_; }
 
 private:
+  void destroy()
+  {
+    if (stream_ != nullptr) {
+      gpu_detail::Device_Guard guard(device_id_);
+      CHECK(gpuStreamDestroy(stream_));
+      stream_ = nullptr;
+      device_id_ = -1;
+    }
+  }
+
   gpuStream_t stream_ = nullptr;
   int device_id_ = -1;
 };

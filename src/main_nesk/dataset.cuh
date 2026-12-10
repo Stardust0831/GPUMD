@@ -43,12 +43,14 @@ public:
     std::array<double, 3> position;
   };
 
+private:
   struct Structure {
     int num_atoms = 0;
     std::array<std::array<double, 3>, 3> lattice{};
     std::vector<Atom> atoms;
   };
 
+public:
   Structure structure_;
   std::vector<std::array<double, 3>> kpoints_;
   std::vector<std::array<double, 3>> kpoints_cart_;

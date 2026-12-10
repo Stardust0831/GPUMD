@@ -19,22 +19,6 @@
 #include "utilities/gpu_vector.cuh"
 #include <cstdio>
 
-struct EAMAlloy_Data {
-
-  GPU_Vector<float4> F_rho_g;    // size = Nelements * nrho
-  GPU_Vector<float4> rho_r_g;    // size = Nelements * nr
-  GPU_Vector<float4> phi_r_g;    // size = Nelements * Nelements * nr   (r*phi)
-  GPU_Vector<float> d_F_rho_i_g; // dF/drho per atom
-
-  int Nelements;
-  std::vector<std::string> elements_list;
-  int nrho;
-  float drho;
-  int nr;
-  float dr;
-  float rc;
-};
-
 class EAMAlloy : public Potential
 {
 public:
@@ -50,9 +34,26 @@ public:
     GPU_Vector<double>& virial,
     const std::vector<Group>&,
     const float) override;
+
+private:
+  struct EAMAlloy_Data {
+
+    GPU_Vector<float4> F_rho_g;    // size = Nelements * nrho
+    GPU_Vector<float4> rho_r_g;    // size = Nelements * nr
+    GPU_Vector<float4> phi_r_g;    // size = Nelements * Nelements * nr   (r*phi)
+    GPU_Vector<float> d_F_rho_i_g; // dF/drho per atom
+
+    int Nelements;
+    std::vector<std::string> elements_list;
+    int nrho;
+    float drho;
+    int nr;
+    float dr;
+    float rc;
+  };
+
   void initialize_eamalloy(const char*, const int);
 
-protected:
   EAMAlloy_Data eam_data_;
   NeighborManager neighbor_manager_;
 };

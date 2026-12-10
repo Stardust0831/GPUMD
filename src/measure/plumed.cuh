@@ -27,14 +27,7 @@
 class PLUMED : public Action
 {
 public:
-  int step = 0;
-  int interval = 1;
-  int use_plumed = 0;
-
   PLUMED(const std::vector<std::string>& tokens);
-
-  void parse(const std::vector<std::string>& tokens);
-  void init(const double ts, const double T);
 
   void pre_run(
     const int number_of_steps,
@@ -80,7 +73,14 @@ public:
     Atom& atom,
     Box& box) override;
 
-protected:
+private:
+  void parse(const std::vector<std::string>& tokens);
+  void init(const double ts, const double T);
+
+  int step_ = 0;
+  int interval_ = 1;
+  int use_plumed_ = 0;
+
   enum class PathMode { none, coordinate_mean, cv_mean };
   PathMode path_mode_ = PathMode::none;
   double contraction_ = 1.0;

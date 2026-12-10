@@ -19,17 +19,6 @@
 #include <stdio.h>
 #include <vector>
 
-struct FCP_Data {
-  GPU_Vector<int> i2, j2, index2;
-  GPU_Vector<int> i3, j3, k3, index3;
-  GPU_Vector<int> i4, j4, k4, l4, index4;
-  GPU_Vector<int> i5, j5, k5, l5, m5, index5;
-  GPU_Vector<int> i6, j6, k6, l6, m6, n6, index6;
-  GPU_Vector<float> u, r0, pfv, xij2, yij2, zij2, xij3, yij3, zij3;
-  GPU_Vector<float> phi2, phi3, phi4, phi5, phi6;
-  GPU_Vector<float> weight4, weight5, weight6;
-};
-
 class FCP : public Potential
 {
 public:
@@ -46,7 +35,18 @@ public:
     const std::vector<Group>&,
     const float) override;
 
-protected:
+private:
+  struct FCP_Data {
+    GPU_Vector<int> i2, j2, index2;
+    GPU_Vector<int> i3, j3, k3, index3;
+    GPU_Vector<int> i4, j4, k4, l4, index4;
+    GPU_Vector<int> i5, j5, k5, l5, m5, index5;
+    GPU_Vector<int> i6, j6, k6, l6, m6, n6, index6;
+    GPU_Vector<float> u, r0, pfv, xij2, yij2, zij2, xij3, yij3, zij3;
+    GPU_Vector<float> phi2, phi3, phi4, phi5, phi6;
+    GPU_Vector<float> weight4, weight5, weight6;
+  };
+
   int order_, heat_order_, number2_, number3_, number4_, number5_, number6_;
   char file_path_[200];
   FCP_Data fcp_data_;

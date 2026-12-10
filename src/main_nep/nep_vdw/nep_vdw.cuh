@@ -25,25 +25,6 @@
 #include "utilities/gpu_vector.cuh"
 #include <memory>
 
-struct NEP_VDW_Data {
-  GPU_Vector<float> descriptors; // descriptors
-  GPU_Vector<float> Fp;          // gradient of descriptors
-  GPU_Vector<float> C6;
-  GPU_Vector<float> C6_derivative;
-  GPU_Vector<float> D_C6;
-  GPU_Vector<float> sum_fxyz;
-  GPU_Vector<float> kx;
-  GPU_Vector<float> ky;
-  GPU_Vector<float> kz;
-  GPU_Vector<float> G_vdw;
-  GPU_Vector<float> G_vdw_virial;
-  GPU_Vector<float> S_real;
-  GPU_Vector<float> S_imag;
-  GPU_Vector<int> kpoint_offset;
-  const Dataset* kpoint_dataset = nullptr;
-  GPU_Vector<float> parameters; // parameters to be optimized
-};
-
 class NEP_VDW : public Potential
 {
 public:
@@ -77,11 +58,6 @@ public:
     const float* c;                // for elements in descriptor
   };
 
-  struct VDW_Para {
-    float alpha = 0.5f;
-    float alpha_factor = 1.0f;
-  };
-
   explicit NEP_VDW(const ParameterInput& input);
   int prepare_data() override;
   void prepare_training() override;
@@ -101,6 +77,30 @@ public:
     const char* filename, const std::vector<float>& mu, const std::vector<float>& sigma) override;
 
 private:
+  struct NEP_VDW_Data {
+    GPU_Vector<float> descriptors; // descriptors
+    GPU_Vector<float> Fp;          // gradient of descriptors
+    GPU_Vector<float> C6;
+    GPU_Vector<float> C6_derivative;
+    GPU_Vector<float> D_C6;
+    GPU_Vector<float> sum_fxyz;
+    GPU_Vector<float> kx;
+    GPU_Vector<float> ky;
+    GPU_Vector<float> kz;
+    GPU_Vector<float> G_vdw;
+    GPU_Vector<float> G_vdw_virial;
+    GPU_Vector<float> S_real;
+    GPU_Vector<float> S_imag;
+    GPU_Vector<int> kpoint_offset;
+    const Dataset* kpoint_dataset = nullptr;
+    GPU_Vector<float> parameters; // parameters to be optimized
+  };
+
+  struct VDW_Para {
+    float alpha = 0.5f;
+    float alpha_factor = 1.0f;
+  };
+
   void configure(NEP_Energy_Parameters& para);
   void initialize(NEP_Energy_Parameters& para, int N, int Nc, int deviceCount);
   void find_force(
@@ -123,12 +123,8 @@ private:
   struct Compiled_Kernel {
     NEP_Compile library;
     NEP_Compiled_Kernels common;
-    using AnnChargeFunction = void (*)(
-      int, const int*, const float*, const float*, const float*, double*, float*, float*, float*);
-    NEP_Compiled_Function<AnnChargeFunction> ann_vdw_;
-    bool valid = false;
     explicit Compiled_Kernel(const NEP_Compile_Config& config);
-    bool is_valid() const { return valid; }
+    bool is_valid() const { return valid_; }
     void launch_ann_vdw(
       int N,
       const int* type,
@@ -174,6 +170,12 @@ private:
       float* fy,
       float* fz,
       float* virial);
+
+  private:
+    using AnnChargeFunction = void (*)(
+      int, const int*, const float*, const float*, const float*, double*, float*, float*, float*);
+    NEP_Compiled_Function<AnnChargeFunction> ann_vdw_;
+    bool valid_ = false;
   };
   std::unique_ptr<Compiled_Kernel> compiled_kernel_;
   void initialize_model(const NEP_Energy_Parameters& para);

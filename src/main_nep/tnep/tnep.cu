@@ -251,9 +251,9 @@ TNEP::Compiled_Kernel::Compiled_Kernel(const NEP_Compile_Config& config) : libra
   if (!library.is_valid()) {
     return;
   }
-  valid = common.load(library);
-  valid &= ann_nep_.load(library, "ann_nep_jit");
-  valid &= ann_tnep_pol_.load(library, "ann_tnep_pol_jit");
+  valid_ = common.load(library);
+  valid_ &= ann_nep_.load(library, "ann_nep_jit");
+  valid_ &= ann_tnep_pol_.load(library, "ann_tnep_pol_jit");
 }
 
 void TNEP::Compiled_Kernel::launch_ann(
@@ -993,12 +993,13 @@ public:
     : NEP_Data_Reader(para), model_parameters_(para), atomic_data_(atomic_data)
   {
   }
+
+private:
   void prepare_dataset(Dataset& dataset) override
   {
     atomic_data_.create(dataset).construct(dataset, labels_);
   }
 
-private:
   TNEP_Parameters& model_parameters_;
   NEP_Batch_Data<TNEP_Atomic_Dataset>& atomic_data_;
   std::vector<TNEP_Atomic_Labels> labels_;
@@ -1277,7 +1278,7 @@ bool TNEP_Parameters::parse_keyword(const char** param, int num_param)
 
 void TNEP_Parameters::parse_atomic_v(const char** param, int num_param)
 {
-  is_atomic_v_set = true;
+  is_atomic_v_set_ = true;
 
   if (num_param != 2) {
     PRINT_INPUT_ERROR("atomic_v should have 1 parameter.\n");
@@ -1296,7 +1297,7 @@ void TNEP_Parameters::report_model_inputs() const
 {
   printf(
     "    (%s) %satomic_v = %d.\n",
-    is_atomic_v_set ? "input" : "default",
-    is_atomic_v_set ? "  " : "",
+    is_atomic_v_set_ ? "input" : "default",
+    is_atomic_v_set_ ? "  " : "",
     atomic_v);
 }

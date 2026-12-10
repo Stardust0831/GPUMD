@@ -207,7 +207,7 @@ static __global__ void gpu_add_path_bias_virial(
 
 void PLUMED::prepare_path(Integrate& integrate, Atom& atom, Box& box)
 {
-  if (!is_pimd(integrate.get_type()) || interval != 1) {
+  if (!is_pimd(integrate.get_type()) || interval_ != 1) {
     PRINT_INPUT_ERROR("Path bias requires a PIMD-family ensemble and interval 1.");
   }
   if (restart_ != 0 && restart_ != 1) {

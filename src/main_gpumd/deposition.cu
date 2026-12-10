@@ -77,39 +77,39 @@ void Deposition::parse_deposition(const std::vector<std::string>& tokens)
     PRINT_INPUT_ERROR("deposit should have at least 5 parameters.\n");
   }
 
-  if (!is_valid_int(tokens[1], &interval)) {
+  if (!is_valid_int(tokens[1], &interval_)) {
     PRINT_INPUT_ERROR("deposit interval should be an integer.\n");
   }
-  if (interval <= 0) {
+  if (interval_ <= 0) {
     PRINT_INPUT_ERROR("deposit interval should be positive.\n");
   }
 
-  if (!is_valid_int(tokens[2], &direction)) {
+  if (!is_valid_int(tokens[2], &direction_)) {
     PRINT_INPUT_ERROR("deposit direction should be -1 or 0 (x), 1 (y), 2 (z).\n");
   }
-  if (direction < -1 || direction > 2) {
+  if (direction_ < -1 || direction_ > 2) {
     PRINT_INPUT_ERROR("deposit direction should be -1 or 0 (x), 1 (y), 2 (z).\n");
   }
 
-  if (!is_valid_real(tokens[3], &height_min)) {
+  if (!is_valid_real(tokens[3], &height_min_)) {
     PRINT_INPUT_ERROR("deposit height should be a real number.\n");
   }
-  if (direction >= 0 && height_min <= 0) {
+  if (direction_ >= 0 && height_min_ <= 0) {
     PRINT_INPUT_ERROR("deposit height_min should be positive.\n");
   }
 
   int idx = 4;
   if (tokens[idx] == "atom" || tokens[idx] == "file") {
-    height_max = height_min;
-    has_height_range = false;
+    height_max_ = height_min_;
+    has_height_range_ = false;
   } else {
-    if (!is_valid_real(tokens[idx], &height_max)) {
+    if (!is_valid_real(tokens[idx], &height_max_)) {
       PRINT_INPUT_ERROR("deposit height_max should be a real number, 'atom', or 'file'.\n");
     }
-    if (direction >= 0 && height_max < height_min) {
+    if (direction_ >= 0 && height_max_ < height_min_) {
       PRINT_INPUT_ERROR("deposit height_max should >= height_min.\n");
     }
-    has_height_range = true;
+    has_height_range_ = true;
     ++idx;
   }
 
@@ -118,23 +118,23 @@ void Deposition::parse_deposition(const std::vector<std::string>& tokens)
   }
 
   if (tokens[idx] == "atom") {
-    if (direction == -1) {
+    if (direction_ == -1) {
       PRINT_INPUT_ERROR("deposit with direction=-1 does not support 'atom' mode.\n");
     }
-    has_file = false;
+    has_file_ = false;
     ++idx;
 
-    atom_types.clear();
-    num_atoms.clear();
-    velocities.clear();
-    masses.clear();
+    atom_types_.clear();
+    num_atoms_.clear();
+    velocities_.clear();
+    masses_.clear();
     while (idx < num_param) {
       if (idx + 3 > num_param) {
         PRINT_INPUT_ERROR("deposit atom species requires element, number, and velocity.\n");
       }
 
-      int atom_type = get_deposit_atom_type(tokens[idx], atom_symbols);
-      register_compact_nep_required_species(atom_symbols[atom_type]);
+      int atom_type = get_deposit_atom_type(tokens[idx], atom_symbols_);
+      register_compact_nep_required_species(atom_symbols_[atom_type]);
       ++idx;
 
       int number = 0;
@@ -160,38 +160,38 @@ void Deposition::parse_deposition(const std::vector<std::string>& tokens)
         ++idx;
       }
 
-      atom_types.emplace_back(atom_type);
-      num_atoms.emplace_back(number);
-      velocities.emplace_back(velocity);
-      masses.emplace_back(mass);
+      atom_types_.emplace_back(atom_type);
+      num_atoms_.emplace_back(number);
+      velocities_.emplace_back(velocity);
+      masses_.emplace_back(mass);
     }
 
-    if (atom_types.empty()) {
+    if (atom_types_.empty()) {
       PRINT_INPUT_ERROR("deposit should have at least one atom species.\n");
     }
   } else {
-    has_file = true;
+    has_file_ = true;
     ++idx;
     if (idx >= num_param) {
       PRINT_INPUT_ERROR("deposit file keyword should be followed by a file name.\n");
     }
-    add_atom_file = tokens[idx];
+    add_atom_file_ = tokens[idx];
     ++idx;
 
-    if (direction < 0) {
+    if (direction_ < 0) {
       if (idx != num_param) {
         PRINT_INPUT_ERROR(
           "deposit file mode with direction=-1 should not have parameters after the file name.\n");
       }
-      has_file_velocity = false;
+      has_file_velocity_ = false;
     } else {
       if (idx >= num_param) {
         PRINT_INPUT_ERROR("deposit file mode with a direction should be followed by a velocity.\n");
       }
-      if (!is_valid_real(tokens[idx], &file_velocity)) {
+      if (!is_valid_real(tokens[idx], &file_velocity_)) {
         PRINT_INPUT_ERROR("deposit file velocity should be a real number.\n");
       }
-      has_file_velocity = true;
+      has_file_velocity_ = true;
       ++idx;
       if (idx != num_param) {
         PRINT_INPUT_ERROR(
@@ -241,7 +241,7 @@ find_property(const std::vector<std::pair<std::string, int>>& properties, const 
 
 void Deposition::analyze_run(const RunInput& run_input)
 {
-  subrun_lines.clear();
+  subrun_lines_.clear();
 
   int deposition_line = -1;
   int run_line = -1;
@@ -271,10 +271,10 @@ void Deposition::analyze_run(const RunInput& run_input)
     }
   }
 
-  if (total_steps % interval != 0) {
+  if (total_steps % interval_ != 0) {
     PRINT_INPUT_ERROR("total steps should be divisible by deposition interval.\n");
   }
-  const int deposit_runs = total_steps / interval;
+  const int deposit_runs = total_steps / interval_;
   if (deposit_runs < 1) {
     PRINT_INPUT_ERROR("total steps should be at least the deposition interval.\n");
   }
@@ -291,26 +291,26 @@ void Deposition::analyze_run(const RunInput& run_input)
 
       if (int(n) == run_line) {
         lines.emplace_back(
-          "dump_xyz " + std::to_string(interval) + " deposited_" + std::to_string(dump_index) +
+          "dump_xyz " + std::to_string(interval_) + " deposited_" + std::to_string(dump_index) +
           ".xyz" + (has_mass_ ? " mass" : "") + " velocity" + (has_group_ ? " group_labels" : ""));
-        lines.emplace_back("run " + std::to_string(interval));
+        lines.emplace_back("run " + std::to_string(interval_));
       } else {
         lines.emplace_back(input_lines[n].raw_line);
       }
     }
-    subrun_lines.emplace_back(std::move(lines));
+    subrun_lines_.emplace_back(std::move(lines));
   }
 }
 
 void Deposition::read_file_atoms()
 {
-  std::ifstream input(add_atom_file);
+  std::ifstream input(add_atom_file_);
   if (!input.is_open()) {
-    std::cout << "Failed to open " << add_atom_file << "." << std::endl;
+    std::cout << "Failed to open " << add_atom_file_ << "." << std::endl;
     exit(1);
   }
 
-  file_atoms.clear();
+  file_atoms_.clear();
   std::string raw_line;
   while (std::getline(input, raw_line)) {
     const size_t comment_pos = raw_line.find('#');
@@ -327,8 +327,8 @@ void Deposition::read_file_atoms()
     }
 
     FileAtom fa;
-    fa.type = get_deposit_atom_type(tokens[0], atom_symbols);
-    register_compact_nep_required_species(atom_symbols[fa.type]);
+    fa.type = get_deposit_atom_type(tokens[0], atom_symbols_);
+    register_compact_nep_required_species(atom_symbols_[fa.type]);
     for (int d = 0; d < 3; ++d) {
       if (!is_valid_real(tokens[1 + d].c_str(), &fa.pos[d])) {
         PRINT_INPUT_ERROR("deposit file position should be a real number.\n");
@@ -349,11 +349,11 @@ void Deposition::read_file_atoms()
       }
     }
 
-    file_atoms.emplace_back(fa);
+    file_atoms_.emplace_back(fa);
   }
   input.close();
 
-  if (file_atoms.empty()) {
+  if (file_atoms_.empty()) {
     PRINT_INPUT_ERROR("deposit file should have at least one atom.\n");
   }
 }
@@ -391,10 +391,10 @@ void Deposition::deposit(const std::string& input_xyz, const std::string& output
   }
 
   int total_new_atoms = 0;
-  if (has_file) {
-    total_new_atoms = file_atoms.size();
+  if (has_file_) {
+    total_new_atoms = file_atoms_.size();
   } else {
-    for (const int n : num_atoms) {
+    for (const int n : num_atoms_) {
       total_new_atoms += n;
     }
   }
@@ -459,16 +459,17 @@ void Deposition::deposit(const std::string& input_xyz, const std::string& output
   }
 
   auto sample_height = [&]() {
-    return has_height_range ? height_min + dist01(rng_) * (height_max - height_min) : height_min;
+    return has_height_range_ ? height_min_ + dist01(rng_) * (height_max_ - height_min_)
+                             : height_min_;
   };
 
   auto add_atom_line =
     [&](int atom_type, const double pos[3], const double vel[3], const double mass) {
-      if (atom_type >= int(atom_symbols.size())) {
+      if (atom_type >= int(atom_symbols_.size())) {
         PRINT_INPUT_ERROR(
           "deposit atom_type exceeds the number of atom types in the potential file.\n");
       }
-      const std::string symbol = atom_symbols[atom_type];
+      const std::string symbol = atom_symbols_[atom_type];
 
       std::ostringstream atom_line;
       atom_line << std::setprecision(10);
@@ -502,31 +503,31 @@ void Deposition::deposit(const std::string& input_xyz, const std::string& output
       out << atom_line.str() << "\n";
     };
 
-  if (has_file) {
-    for (const auto& fa : file_atoms) {
+  if (has_file_) {
+    for (const auto& fa : file_atoms_) {
       double pos[3] = {fa.pos[0], fa.pos[1], fa.pos[2]};
-      if (direction >= 0) {
-        pos[direction] = sample_height();
+      if (direction_ >= 0) {
+        pos[direction_] = sample_height();
       }
 
       double vel[3] = {fa.vel[0], fa.vel[1], fa.vel[2]};
-      if (has_file_velocity) {
-        vel[direction] = file_velocity;
+      if (has_file_velocity_) {
+        vel[direction_] = file_velocity_;
       }
 
       add_atom_line(fa.type, pos, vel, fa.mass);
     }
   } else {
-    for (size_t s = 0; s < atom_types.size(); ++s) {
-      const double velocity = velocities[s];
-      for (int n = 0; n < num_atoms[s]; ++n) {
+    for (size_t s = 0; s < atom_types_.size(); ++s) {
+      const double velocity = velocities_[s];
+      for (int n = 0; n < num_atoms_[s]; ++n) {
         double pos[3] = {dist01(rng_) * l[0], dist01(rng_) * l[1], dist01(rng_) * l[2]};
-        pos[direction] = sample_height();
+        pos[direction_] = sample_height();
 
         double vel[3] = {0.0, 0.0, 0.0};
-        vel[direction] = velocity;
+        vel[direction_] = velocity;
 
-        add_atom_line(atom_types[s], pos, vel, masses[s]);
+        add_atom_line(atom_types_[s], pos, vel, masses_[s]);
       }
     }
   }
@@ -547,7 +548,7 @@ void Deposition::initialize(const RunInput& run_input)
   initialize_rng();
 
   std::string potential_filename = get_last_potential_filename(run_input);
-  atom_symbols = get_atom_symbols(potential_filename);
+  atom_symbols_ = get_atom_symbols(potential_filename);
 
   std::ifstream model_input("model.xyz");
   if (model_input.is_open()) {
@@ -575,7 +576,7 @@ RunInput Deposition::prepare_subrun(int run_idx)
     std::cout << "Failed to open run.in for writing." << std::endl;
     exit(1);
   }
-  for (const auto& line : subrun_lines[run_idx]) {
+  for (const auto& line : subrun_lines_[run_idx]) {
     out << line << "\n";
   }
   out.close();
@@ -590,7 +591,7 @@ RunInput Deposition::prepare_subrun(int run_idx)
     deposit(previous_xyz, "model.xyz");
   }
 
-  return RunInput(subrun_lines[run_idx]);
+  return RunInput(subrun_lines_[run_idx]);
 }
 
 bool Deposition::has_deposition(const RunInput& run_input) { return run_input.contains("deposit"); }

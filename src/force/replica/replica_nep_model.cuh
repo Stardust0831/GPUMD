@@ -98,14 +98,15 @@ public:
   };
 
   using ExpandedBox = Replica_Expanded_Box;
+
+protected:
   using Small_Box_Data = Replica_Small_Box_Data;
 
-  double rc = 0.0; // largest cutoff
+  double rc_ = 0.0; // largest cutoff
 
   // Reads the model; verbose prints the model information.
   NEP_Replica_Model(const char* file_potential, const bool verbose);
 
-protected:
   // Large-box evaluation of N active atoms in two steps: the radial and
   // angular neighbor lists from a global candidate list, then energy, force and virial.
   // Box_View is a Box, or a Batch_Box for replicas concatenated into one system.
@@ -155,6 +156,8 @@ protected:
 
   ParaMB paramb_;
   ANN annmb_;
+
+private:
   ZBL zbl_;
   NEP_Replica_Data nep_data_; // model parameters
 

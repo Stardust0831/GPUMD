@@ -45,7 +45,11 @@ NEP_LIBS =
 GNEP_LIBS =
 ifndef OS
 LIBS += -lpthread
-NEP_NVRTC_SUPPORTED := $(shell $(CC) --version 2>/dev/null | awk '/release/ {split($$5,v,"."); if (v[1]>11 || (v[1]==11 && v[2]+0>=5)) print "yes"}')
+NEP_NVRTC_SUPPORTED := $(shell bash -c ' \
+    if [[ "$$1" =~ release[[:space:]]+([0-9]+)\.([0-9]+) ]] && \
+        (( BASH_REMATCH[1] > 11 || (BASH_REMATCH[1] == 11 && BASH_REMATCH[2] >= 5) )); then \
+        echo yes; \
+    fi' -- "$$($(CC) --version 2>/dev/null)")
 ifeq ($(NEP_NVRTC_SUPPORTED),yes)
 NEP_CUDA_BIN := $(shell dirname "$$(readlink -f "$$(command -v $(firstword $(CC)))")")
 NEP_LIBS += -L"$(NEP_CUDA_BIN)/../lib64" -L"$(NEP_CUDA_BIN)/../lib64/stubs" \
